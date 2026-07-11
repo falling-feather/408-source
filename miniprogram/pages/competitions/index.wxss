@@ -1,0 +1,62 @@
+.page-topline {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 28rpx;
+  padding-top: 30rpx;
+}
+
+.page-heading,
+.page-description {
+  display: block;
+}
+
+.competition-list {
+  padding-top: 0;
+  padding-bottom: 0;
+}
+
+.competition-row {
+  width: 100%;
+  padding: 34rpx 0;
+  border-bottom: 2rpx solid #e4e7ec;
+  text-align: left;
+}
+
+.competition-row-top,
+.competition-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20rpx;
+}
+
+.competition-row:last-child {
+  border-bottom: 0;
+}
+
+.competition-status,
+.competition-footer {
+  font-size: 24rpx;
+}
+
+.competition-title {
+  display: block;
+  margin-top: 18rpx;
+  font-size: 32rpx;
+  font-weight: 600;
+  line-height: 46rpx;
+}
+
+.competition-meta {
+  display: block;
+  margin-top: 8rpx;
+  color: #667085;
+  font-size: 24rpx;
+  line-height: 36rpx;
+}
+
+.competition-footer {
+  margin-top: 20rpx;
+  color: #667085;
+}

@@ -1,0 +1,121 @@
+.competition-header {
+  padding-top: 24rpx;
+}
+
+.competition-header .competition-description,
+.competition-header .meta-label {
+  color: #b9c0d0;
+}
+
+.competition-header .meta-value {
+  color: #ffffff;
+}
+
+.competition-header .section-link {
+  color: #84adff;
+}
+
+.header-line,
+.team-code-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20rpx;
+}
+
+.competition-title {
+  display: block;
+  margin-top: 24rpx;
+  font-size: 40rpx;
+  font-weight: 700;
+  line-height: 56rpx;
+}
+
+.competition-description {
+  display: block;
+  margin-top: 12rpx;
+  color: #667085;
+  font-size: 26rpx;
+  line-height: 40rpx;
+}
+
+.competition-meta-grid {
+  margin-top: 34rpx;
+}
+
+.project-button,
+.team-area,
+.team-code-row {
+  margin-top: 20rpx;
+}
+
+.team-code-input {
+  min-width: 0;
+  flex: 1;
+}
+
+.join-button {
+  width: 190rpx;
+  flex: 0 0 auto;
+}
+
+.participant-avatar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 64rpx;
+  height: 64rpx;
+  margin-right: 18rpx;
+  border-radius: 50%;
+  background: #f2f4f7;
+  color: #667085;
+  font-size: 25rpx;
+  font-weight: 600;
+}
+
+.stage-row {
+  display: flex;
+  align-items: center;
+  min-height: 108rpx;
+  border-bottom: 2rpx solid #e4e7ec;
+}
+
+.stage-index {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 44rpx;
+  height: 44rpx;
+  margin-right: 20rpx;
+  border: 2rpx solid #d0d5dd;
+  border-radius: 50%;
+  color: #667085;
+  font-size: 22rpx;
+}
+
+.stage-main {
+  min-width: 0;
+  flex: 1;
+}
+
+.stage-name,
+.stage-weight {
+  display: block;
+}
+
+.stage-name {
+  font-size: 28rpx;
+  font-weight: 500;
+  line-height: 40rpx;
+}
+
+.stage-weight {
+  margin-top: 4rpx;
+  color: #667085;
+  font-size: 23rpx;
+}
+
+.stage-status {
+  margin-left: 16rpx;
+  font-size: 24rpx;
+}

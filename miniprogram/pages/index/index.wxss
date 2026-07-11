@@ -1,0 +1,65 @@
+.workspace-header {
+  padding-top: 30rpx;
+}
+
+.score-box {
+  flex: 0 0 auto;
+  text-align: right;
+}
+
+.score-label {
+  display: block;
+  margin-top: 2rpx;
+  color: #b9c0d0;
+  font-size: 22rpx;
+}
+
+.task-row {
+  text-align: left;
+}
+
+.task-check {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 38rpx;
+  height: 38rpx;
+  margin-right: 20rpx;
+  border: 2rpx solid #d0d5dd;
+  border-radius: 50%;
+  color: #ffffff;
+  font-size: 22rpx;
+}
+
+.task-check-done {
+  border-color: #12b76a;
+  background: #12b76a;
+}
+
+.task-title-done {
+  color: #98a2b3;
+  text-decoration: line-through;
+}
+
+.task-state,
+.list-status {
+  margin-left: 18rpx;
+  padding: 4rpx 10rpx;
+  flex: 0 0 auto;
+  border-radius: 8rpx;
+  background: #f2f4f7;
+  font-size: 24rpx;
+}
+
+.competition-title-line {
+  display: flex;
+  align-items: center;
+  gap: 14rpx;
+}
+
+.competition-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

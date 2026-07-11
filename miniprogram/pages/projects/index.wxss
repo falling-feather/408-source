@@ -1,0 +1,94 @@
+.project-heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 24rpx;
+  padding-top: 30rpx;
+}
+
+.page-heading,
+.page-description,
+.review-count,
+.review-label,
+.project-members {
+  display: block;
+}
+
+.review-summary {
+  text-align: right;
+}
+
+.review-count {
+  color: #ffffff;
+  font-size: 40rpx;
+  font-weight: 700;
+  line-height: 50rpx;
+}
+
+.review-label {
+  color: #b9c0d0;
+  font-size: 22rpx;
+}
+
+.project-row {
+  width: 100%;
+  padding: 32rpx 0;
+  border-bottom: 2rpx solid #e4e7ec;
+  text-align: left;
+}
+
+.project-list {
+  padding-top: 0;
+  padding-bottom: 0;
+}
+
+.project-row:last-child {
+  border-bottom: 0;
+}
+
+.project-topline,
+.project-title-wrap,
+.project-bottomline {
+  display: flex;
+  align-items: center;
+}
+
+.project-topline,
+.project-bottomline {
+  justify-content: space-between;
+  gap: 20rpx;
+}
+
+.project-title-wrap {
+  min-width: 0;
+  flex: 1;
+  gap: 14rpx;
+}
+
+.project-title {
+  min-width: 0;
+  overflow: hidden;
+  font-size: 30rpx;
+  font-weight: 600;
+  line-height: 42rpx;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.project-status {
+  flex: 0 0 auto;
+  font-size: 24rpx;
+}
+
+.project-members {
+  margin-top: 14rpx;
+  color: #344054;
+  font-size: 25rpx;
+  line-height: 36rpx;
+}
+
+.project-bottomline {
+  margin-top: 16rpx;
+  color: #667085;
+  font-size: 23rpx;
+}

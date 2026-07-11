@@ -1,0 +1,83 @@
+<view class="page page-compact" wx:if="{{ready}}">
+  <view class="stage-header app-hero">
+    <view class="header-line">
+      <text class="badge">节点 {{stage.weight}} 分</text>
+      <text class="status-{{stage.statusTone}}">{{stage.statusLabel}}</text>
+    </view>
+    <text class="stage-title">{{stage.name}}</text>
+    <text class="stage-context">{{competition.title}}</text>
+  </view>
+
+  <view wx:if="{{stageState.reviewComment}}" class="section">
+    <text class="section-title">管理员批注</text>
+    <view class="notice notice-danger comment-notice">{{stageState.reviewComment}}</view>
+  </view>
+
+  <view wx:if="{{stageState.material}}" class="section">
+    <view class="section-header">
+      <text class="section-title">已提交材料</text>
+      <text class="divider-text">{{stageState.material.submittedText}}</text>
+    </view>
+    <button class="material-row" bindtap="openMaterial">
+      <view class="file-mark">文</view>
+      <view class="list-main">
+        <text class="list-title">{{stageState.material.fileName || '文字说明'}}</text>
+        <text wx:if="{{stageState.material.sizeText}}" class="list-meta">{{stageState.material.sizeText}}</text>
+      </view>
+      <text class="chevron">›</text>
+    </button>
+    <text wx:if="{{stageState.material.note}}" class="material-note">{{stageState.material.note}}</text>
+  </view>
+
+  <view wx:if="{{canSubmit}}" class="section">
+    <view class="section-header">
+      <text class="section-title">{{stageState.status === 'rejected' ? '修改后重新提交' : '提交节点材料'}}</text>
+    </view>
+    <button class="file-picker" bindtap="chooseFile">
+      <view>
+        <text class="file-picker-title">{{selectedFile ? selectedFile.name : '选择申报书、PPT或成果文件'}}</text>
+        <text class="file-picker-meta">{{selectedFile ? selectedFile.sizeText : '支持从微信会话中选择文件'}}</text>
+      </view>
+      <text class="section-link">选择</text>
+    </button>
+    <view class="field-group">
+      <text class="field-label">提交说明</text>
+      <textarea class="textarea" value="{{note}}" maxlength="500" placeholder="补充本阶段完成情况或材料说明" bindinput="onNoteInput" />
+    </view>
+    <button class="btn btn-primary submit-button" bindtap="submitMaterial">提交管理员审核</button>
+  </view>
+
+  <view wx:if="{{stageState.status === 'locked'}}" class="section">
+    <view class="notice">上一节点审核通过后，本节点将自动解锁。</view>
+  </view>
+
+  <view wx:if="{{waitingForReview}}" class="section">
+    <view class="notice">材料已提交，等待管理员审核。审核结果和批注会显示在本页。</view>
+  </view>
+
+  <view wx:if="{{canReview}}" class="section review-section">
+    <text class="section-title">审核意见</text>
+    <view class="field-group review-field">
+      <textarea class="textarea" value="{{reviewComment}}" maxlength="300" placeholder="审核通过时可选；驳回时必须填写修改意见" bindinput="onReviewInput" />
+    </view>
+    <view class="button-row review-actions">
+      <button class="btn btn-danger" bindtap="reject">驳回修改</button>
+      <button class="btn btn-success" bindtap="approve">审核通过</button>
+    </view>
+  </view>
+
+  <view wx:if="{{history.length}}" class="section">
+    <view class="section-header">
+      <text class="section-title">审核记录</text>
+    </view>
+    <view class="list">
+      <view wx:for="{{history}}" wx:key="reviewedAt" class="list-row history-row">
+        <view class="list-main">
+          <text class="list-title status-{{item.actionTone}}">{{item.actionLabel}}</text>
+          <text class="list-meta">{{item.reviewerName}} · {{item.timeText}}</text>
+          <text wx:if="{{item.comment}}" class="history-comment">{{item.comment}}</text>
+        </view>
+      </view>
+    </view>
+  </view>
+</view>

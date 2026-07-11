@@ -1,0 +1,18 @@
+.points-header {
+  padding-top: 28rpx;
+}
+
+.points-header .identity-role {
+  color: #b9c0d0;
+}
+
+.detail-row {
+  align-items: flex-start;
+}
+
+.detail-points {
+  margin-left: 20rpx;
+  color: #079455;
+  font-size: 32rpx;
+  font-weight: 700;
+}

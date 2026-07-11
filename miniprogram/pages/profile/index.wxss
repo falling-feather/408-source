@@ -1,0 +1,97 @@
+.profile-header {
+  padding-top: 28rpx;
+}
+
+.profile-avatar {
+  width: 104rpx;
+  height: 104rpx;
+  font-size: 40rpx;
+}
+
+.profile-score {
+  flex: 0 0 auto;
+}
+
+.identity-auth {
+  display: block;
+  margin-top: 6rpx;
+  font-size: 21rpx;
+  line-height: 30rpx;
+}
+
+.profile-stats {
+  display: flex;
+  margin-bottom: 20rpx;
+  padding: 28rpx 0;
+  border: 2rpx solid #e4e7ec;
+  border-radius: 24rpx;
+  background: #ffffff;
+  box-shadow: 0 6rpx 20rpx rgba(16, 24, 40, 0.035);
+}
+
+.profile-stat {
+  flex: 1;
+  text-align: center;
+}
+
+.profile-stat + .profile-stat {
+  border-left: 2rpx solid #e4e7ec;
+}
+
+.stat-value,
+.stat-label,
+.menu-title,
+.menu-description {
+  display: block;
+}
+
+.stat-value {
+  font-size: 34rpx;
+  font-weight: 700;
+  line-height: 46rpx;
+}
+
+.stat-label {
+  margin-top: 6rpx;
+  color: #667085;
+  font-size: 22rpx;
+}
+
+.menu-section {
+  padding-bottom: 0;
+}
+
+.menu-row {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  min-height: 116rpx;
+  border-top: 2rpx solid #e4e7ec;
+  text-align: left;
+}
+
+.menu-main {
+  min-width: 0;
+  flex: 1;
+}
+
+.menu-title {
+  font-size: 28rpx;
+  font-weight: 500;
+  line-height: 40rpx;
+}
+
+.menu-description {
+  margin-top: 4rpx;
+  color: #667085;
+  font-size: 23rpx;
+  line-height: 34rpx;
+}
+
+.admin-header {
+  margin-bottom: 4rpx;
+}
+
+.logout-button {
+  margin-top: 40rpx;
+}

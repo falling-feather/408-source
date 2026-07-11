@@ -1,0 +1,64 @@
+.first-field {
+  margin-top: 0;
+}
+
+.two-column {
+  display: flex;
+  gap: 20rpx;
+}
+
+.column-field {
+  min-width: 0;
+  flex: 1;
+}
+
+.stage-editor {
+  margin-top: 44rpx;
+  padding-bottom: 0;
+  border-top: 2rpx solid #e4e7ec;
+}
+
+.stage-editor-title,
+.stage-editor-note {
+  display: block;
+}
+
+.stage-editor-note {
+  margin-top: 6rpx;
+  color: #667085;
+  font-size: 22rpx;
+  line-height: 32rpx;
+}
+
+.stage-edit-row {
+  display: flex;
+  align-items: center;
+  gap: 12rpx;
+  padding: 18rpx 0;
+  border-top: 2rpx solid #e4e7ec;
+}
+
+.stage-order {
+  width: 32rpx;
+  flex: 0 0 auto;
+  color: #667085;
+  font-size: 23rpx;
+  text-align: center;
+}
+
+.stage-name-input {
+  min-width: 0;
+  flex: 1;
+}
+
+.stage-weight-input {
+  width: 126rpx;
+  flex: 0 0 auto;
+}
+
+.remove-stage {
+  padding: 20rpx 0 20rpx 10rpx;
+  flex: 0 0 auto;
+  color: #d92d20;
+  font-size: 23rpx;
+}

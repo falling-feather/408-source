@@ -1,0 +1,157 @@
+.project-header {
+  padding-top: 24rpx;
+}
+
+.project-header .meta-label {
+  color: #b9c0d0;
+}
+
+.project-header .meta-value,
+.project-header .status-success,
+.project-header .team-code {
+  color: #ffffff;
+}
+
+.header-line,
+.timeline-title-line {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20rpx;
+}
+
+.project-title {
+  display: block;
+  margin-top: 22rpx;
+  font-size: 38rpx;
+  font-weight: 700;
+  line-height: 54rpx;
+}
+
+.header-meta {
+  margin-top: 34rpx;
+}
+
+.team-code {
+  color: #2563eb;
+  font-family: monospace;
+  letter-spacing: 3rpx;
+}
+
+.member-line {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 24rpx 32rpx;
+}
+
+.member-item {
+  display: flex;
+  align-items: center;
+  gap: 12rpx;
+}
+
+.member-avatar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 54rpx;
+  height: 54rpx;
+  border-radius: 50%;
+  background: #f2f4f7;
+  color: #667085;
+  font-size: 22rpx;
+  font-weight: 600;
+}
+
+.member-name {
+  font-size: 25rpx;
+}
+
+.timeline-row {
+  display: flex;
+  width: 100%;
+  min-height: 132rpx;
+  text-align: left;
+}
+
+.timeline-rail {
+  position: relative;
+  width: 52rpx;
+  flex: 0 0 auto;
+}
+
+.timeline-dot {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 42rpx;
+  height: 42rpx;
+  border: 2rpx solid #d0d5dd;
+  border-radius: 50%;
+  background: #ffffff;
+  color: #667085;
+  font-size: 21rpx;
+}
+
+.dot-primary {
+  border-color: #2563eb;
+  background: #2563eb;
+  color: #ffffff;
+}
+
+.dot-success {
+  border-color: #12b76a;
+  background: #12b76a;
+  color: #ffffff;
+}
+
+.dot-warning {
+  border-color: #f79009;
+  color: #b54708;
+}
+
+.dot-danger {
+  border-color: #f04438;
+  color: #d92d20;
+}
+
+.timeline-line {
+  position: absolute;
+  top: 42rpx;
+  bottom: 0;
+  left: 20rpx;
+  width: 2rpx;
+  background: #e4e7ec;
+}
+
+.timeline-content {
+  min-width: 0;
+  flex: 1;
+  padding: 0 0 32rpx 16rpx;
+}
+
+.timeline-title {
+  font-size: 29rpx;
+  font-weight: 500;
+  line-height: 42rpx;
+}
+
+.timeline-status {
+  flex: 0 0 auto;
+  font-size: 24rpx;
+}
+
+.timeline-meta,
+.review-preview {
+  display: block;
+  margin-top: 6rpx;
+  color: #667085;
+  font-size: 23rpx;
+  line-height: 34rpx;
+}
+
+.review-preview {
+  color: #b42318;
+}

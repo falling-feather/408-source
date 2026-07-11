@@ -1,0 +1,26 @@
+<view class="page">
+  <view class="form-sheet">
+  <view class="field-group first-field">
+    <text class="field-label">任务名称</text>
+    <input class="field" value="{{title}}" maxlength="60" placeholder="请输入全局任务名称" data-field="title" bindinput="onInput" />
+  </view>
+
+  <view class="field-group">
+    <text class="field-label">任务说明</text>
+    <textarea class="textarea" value="{{description}}" maxlength="300" placeholder="补充完成要求或注意事项" data-field="description" bindinput="onInput" />
+  </view>
+
+  <view class="field-group">
+    <text class="field-label">截止日期</text>
+    <picker mode="date" value="{{dueDate}}" bindchange="onDateChange">
+      <view class="field-picker">{{dueDate}}</view>
+    </picker>
+  </view>
+  </view>
+
+  <view class="notice task-notice">发布后，所有实验室成员都会在工作台看到该任务，并可标记完成状态。</view>
+
+  <view class="form-actions">
+    <button class="btn btn-primary" bindtap="publishTask">发布任务</button>
+  </view>
+</view>

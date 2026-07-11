@@ -1,0 +1,30 @@
+<view class="page page-compact" wx:if="{{targetUser}}">
+  <view class="points-header app-hero">
+    <view class="identity-row">
+      <view class="avatar">{{avatarText}}</view>
+      <view class="identity-main">
+        <text class="identity-name">{{targetUser.nickname}}</text>
+        <text class="identity-role">{{roleText}}</text>
+      </view>
+      <view><text class="points-value">{{targetUser.points}}</text><text class="points-unit">分</text></view>
+    </view>
+  </view>
+
+  <view class="section">
+    <view class="section-header">
+      <text class="section-title">积分明细</text>
+      <text class="divider-text">共{{details.length}}条</text>
+    </view>
+    <view wx:if="{{details.length}}" class="list">
+      <view wx:for="{{details}}" wx:key="id" class="list-row detail-row">
+        <view class="list-main">
+          <text class="list-title">{{item.source}}</text>
+          <text class="list-meta">{{item.detail}}</text>
+          <text class="list-meta">{{item.timeText}}</text>
+        </view>
+        <text class="detail-points">+{{item.amount}}</text>
+      </view>
+    </view>
+    <view wx:else class="empty-state">暂无积分记录</view>
+  </view>
+</view>

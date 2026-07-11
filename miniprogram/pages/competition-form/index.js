@@ -1,0 +1,166 @@
+const store = require("../../services/backend");
+const { requireAdmin } = require("../../utils/auth");
+
+function dateAfter(days) {
+  const date = new Date();
+  date.setDate(date.getDate() + days);
+  return date.toISOString().slice(0, 10);
+}
+
+function localStageId() {
+  return "stage-local-" + Date.now() + "-" + Math.random().toString(36).slice(2, 6);
+}
+
+Page({
+  data: {
+    competitionId: "",
+    title: "",
+    description: "",
+    levels: ["A", "B", "C"],
+    levelIndex: 1,
+    modes: [
+      { value: "both", label: "个人或组队参与" },
+      { value: "individual", label: "仅个人参与" },
+      { value: "team", label: "仅组队参与" },
+    ],
+    modeIndex: 0,
+    startDate: dateAfter(0),
+    endDate: dateAfter(90),
+    totalPoints: "5",
+    stageTotal: 5,
+    stages: [
+      { id: "default-stage-application", name: "申报书提交", weight: "1" },
+      { id: "default-stage-progress", name: "项目进行", weight: "1" },
+      { id: "default-stage-ppt", name: "PPT制作", weight: "1" },
+      { id: "default-stage-result", name: "项目成果", weight: "2" },
+    ],
+    saving: false,
+  },
+
+  async onLoad(options) {
+    const admin = await requireAdmin();
+    if (!admin) return;
+    const competitionId = options.id || "";
+    if (!competitionId) {
+      wx.setNavigationBarTitle({ title: "发布比赛" });
+      return;
+    }
+    const competition = store.getCompetition(competitionId);
+    if (!competition) {
+      wx.showToast({ title: "比赛不存在", icon: "none" });
+      return;
+    }
+    const levelIndex = this.data.levels.indexOf(competition.level);
+    const modeIndex = this.data.modes.findIndex(
+      (mode) => mode.value === competition.participationMode,
+    );
+    this.setData({
+      competitionId,
+      title: competition.title,
+      description: competition.description,
+      levelIndex: levelIndex >= 0 ? levelIndex : 0,
+      modeIndex: modeIndex >= 0 ? modeIndex : 0,
+      startDate: competition.startDate,
+      endDate: competition.endDate,
+      totalPoints: String(competition.totalPoints),
+      stages: competition.stages.map((stage) => ({
+        id: stage.id,
+        name: stage.name,
+        weight: String(stage.weight),
+      })),
+      stageTotal: competition.stages.reduce(
+        (sum, stage) => sum + Number(stage.weight || 0),
+        0,
+      ),
+    });
+    wx.setNavigationBarTitle({ title: "编辑比赛" });
+  },
+
+  onTextInput(event) {
+    const field = event.currentTarget.dataset.field;
+    this.setData({ [field]: event.detail.value });
+  },
+
+  onLevelChange(event) {
+    this.setData({ levelIndex: Number(event.detail.value) });
+  },
+
+  onModeChange(event) {
+    this.setData({ modeIndex: Number(event.detail.value) });
+  },
+
+  onStartDateChange(event) {
+    this.setData({ startDate: event.detail.value });
+  },
+
+  onEndDateChange(event) {
+    this.setData({ endDate: event.detail.value });
+  },
+
+  onStageInput(event) {
+    const index = Number(event.currentTarget.dataset.index);
+    const field = event.currentTarget.dataset.field;
+    this.setData(
+      { ["stages[" + index + "]." + field]: event.detail.value },
+      () => this.updateStageTotal(),
+    );
+  },
+
+  updateStageTotal() {
+    const stageTotal = Number(
+      this.data.stages
+        .reduce((sum, stage) => sum + Number(stage.weight || 0), 0)
+        .toFixed(4),
+    );
+    this.setData({ stageTotal });
+  },
+
+  addStage() {
+    const stages = this.data.stages.concat({
+      id: localStageId(),
+      name: "",
+      weight: "1",
+    });
+    this.setData({ stages }, () => this.updateStageTotal());
+  },
+
+  removeStage(event) {
+    if (this.data.stages.length <= 1) {
+      wx.showToast({ title: "至少保留一个节点", icon: "none" });
+      return;
+    }
+    const index = Number(event.currentTarget.dataset.index);
+    const stages = this.data.stages.slice();
+    stages.splice(index, 1);
+    this.setData({ stages }, () => this.updateStageTotal());
+  },
+
+  async saveCompetition() {
+    if (this.data.saving) return;
+    const admin = await requireAdmin();
+    if (!admin) return;
+    this.setData({ saving: true });
+    try {
+      await store.saveCompetition(
+        {
+          id: this.data.competitionId,
+          title: this.data.title,
+          description: this.data.description,
+          level: this.data.levels[this.data.levelIndex],
+          participationMode: this.data.modes[this.data.modeIndex].value,
+          startDate: this.data.startDate,
+          endDate: this.data.endDate,
+          totalPoints: this.data.totalPoints,
+          stages: this.data.stages,
+        },
+        admin.id,
+      );
+      wx.showToast({ title: "比赛已发布", icon: "success" });
+      setTimeout(() => wx.navigateBack(), 500);
+    } catch (error) {
+      wx.showToast({ title: error.message, icon: "none" });
+    } finally {
+      this.setData({ saving: false });
+    }
+  },
+});

@@ -1,0 +1,78 @@
+<view class="page page-compact" wx:if="{{user}}">
+  <view class="profile-header app-hero">
+    <view class="identity-row">
+      <view class="avatar profile-avatar">{{avatarText}}</view>
+      <view class="identity-main">
+        <text class="identity-name">{{user.nickname}}</text>
+        <text class="identity-role">{{roleText}}</text>
+        <text class="identity-auth status-{{authStatusTone}}">{{authStatusText}}</text>
+      </view>
+      <view class="profile-score"><text class="points-value">{{user.points}}</text><text class="points-unit">分</text></view>
+    </view>
+  </view>
+
+  <view class="profile-stats">
+    <view class="profile-stat">
+      <text class="stat-value">{{projectCount}}</text>
+      <text class="stat-label">参与项目</text>
+    </view>
+    <view class="profile-stat">
+      <text class="stat-value">{{completedProjectCount}}</text>
+      <text class="stat-label">已完成项目</text>
+    </view>
+    <view class="profile-stat">
+      <text class="stat-value">{{user.points}}</text>
+      <text class="stat-label">累计积分</text>
+    </view>
+  </view>
+
+  <view class="section menu-section">
+    <button class="menu-row" bindtap="openPoints">
+      <view class="menu-main">
+        <text class="menu-title">积分明细</text>
+        <text class="menu-description">查看每个项目节点的积分来源</text>
+      </view>
+      <text class="chevron">›</text>
+    </button>
+    <button class="menu-row" bindtap="openProjects">
+      <view class="menu-main">
+        <text class="menu-title">我的项目</text>
+        <text class="menu-description">查看参与比赛与节点进度</text>
+      </view>
+      <text class="chevron">›</text>
+    </button>
+  </view>
+
+  <view wx:if="{{isAdmin}}" class="section menu-section">
+    <view class="section-header admin-header">
+      <text class="section-title">管理员功能</text>
+    </view>
+    <button class="menu-row" bindtap="openCompetitionForm">
+      <view class="menu-main">
+        <text class="menu-title">发布比赛</text>
+        <text class="menu-description">设置级别、日期、参与方式和节点权值</text>
+      </view>
+      <text class="chevron">›</text>
+    </button>
+    <button class="menu-row" bindtap="openTaskForm">
+      <view class="menu-main">
+        <text class="menu-title">发布全局任务</text>
+        <text class="menu-description">向全部实验室成员发布工作任务</text>
+      </view>
+      <text class="chevron">›</text>
+    </button>
+    <button wx:if="{{isSuperAdmin}}" class="menu-row" bindtap="openMemberAdmin">
+      <view class="menu-main">
+        <text class="menu-title">成员权限管理</text>
+        <text class="menu-description">任命或移除普通管理员</text>
+      </view>
+      <text class="chevron">›</text>
+    </button>
+  </view>
+
+  <view class="section">
+    <view class="notice">{{user.authSource === 'wechat_cloud' ? '当前账号已通过微信OpenID唯一绑定，业务数据由微信云开发安全同步。' : '当前账号使用本机验收身份。部署登录云函数并启用云认证后，将改为微信OpenID唯一绑定。'}}</view>
+  </view>
+
+  <button class="btn btn-danger logout-button" bindtap="logout">退出登录</button>
+</view>

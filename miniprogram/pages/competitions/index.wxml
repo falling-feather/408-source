@@ -1,0 +1,33 @@
+<view class="page">
+  <view class="page-topline app-hero">
+    <view>
+      <text class="page-heading">比赛</text>
+      <text class="page-description">查看比赛信息并选择个人或组队参与</text>
+    </view>
+    <button wx:if="{{isAdmin}}" class="btn btn-primary btn-small" bindtap="createCompetition">
+      发布比赛
+    </button>
+  </view>
+
+  <view wx:if="{{competitions.length}}" class="competition-list section">
+    <button
+      wx:for="{{competitions}}"
+      wx:key="id"
+      class="competition-row"
+      data-id="{{item.id}}"
+      bindtap="openCompetition"
+    >
+      <view class="competition-row-top">
+        <text class="badge">{{item.level}}级竞赛</text>
+        <text class="status-{{item.statusTone}} competition-status">{{item.statusLabel}}</text>
+      </view>
+      <text class="competition-title">{{item.title}}</text>
+      <text class="competition-meta">{{item.startDate}} 至 {{item.endDate}}</text>
+      <view class="competition-footer">
+        <text>{{item.participationText}} · {{item.participantCount}}人参与</text>
+        <text wx:if="{{item.joined}}" class="status-success">{{item.joinedText}}</text>
+      </view>
+    </button>
+  </view>
+  <view wx:else class="empty-state section">暂无已发布比赛</view>
+</view>

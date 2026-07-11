@@ -1,0 +1,145 @@
+.login-page {
+  min-height: 100vh;
+  background: #ffffff;
+}
+
+.login-hero {
+  display: flex;
+  min-height: 620rpx;
+  padding: calc(env(safe-area-inset-top) + 80rpx) 56rpx 92rpx;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  border-radius: 0 0 54% 54% / 0 0 11% 11%;
+  background: #0b1533;
+  color: #ffffff;
+}
+
+.brand-monogram {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  color: #ffffff;
+  font-weight: 700;
+  letter-spacing: 8rpx;
+}
+
+.brand-number,
+.brand-lab {
+  display: block;
+  line-height: 1;
+}
+
+.brand-number {
+  font-size: 88rpx;
+}
+
+.brand-lab {
+  margin-top: 14rpx;
+  font-size: 54rpx;
+  letter-spacing: 14rpx;
+}
+
+.login-title {
+  display: block;
+  margin-top: 58rpx;
+  font-size: 54rpx;
+  font-weight: 700;
+  line-height: 70rpx;
+  letter-spacing: 4rpx;
+}
+
+.login-panel {
+  padding: 54rpx 48rpx calc(env(safe-area-inset-bottom) + 44rpx);
+}
+
+.login-description {
+  display: block;
+  color: #475467;
+  font-size: 28rpx;
+  line-height: 42rpx;
+  text-align: center;
+}
+
+.login-actions,
+.binding-panel {
+  margin-top: 48rpx;
+}
+
+.wechat-button {
+  background: #07c160;
+  color: #ffffff;
+  box-shadow: 0 12rpx 28rpx rgba(7, 193, 96, 0.18);
+}
+
+.wechat-mark {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 48rpx;
+  height: 48rpx;
+  margin-right: 14rpx;
+  border-radius: 50%;
+  background: #ffffff;
+  color: #07c160;
+  font-size: 22rpx;
+  font-weight: 700;
+}
+
+.local-button {
+  margin-top: 20rpx;
+  border-color: #2563eb;
+  color: #2563eb;
+}
+
+.binding-panel {
+  padding: 30rpx;
+  border: 2rpx solid #e4e7ec;
+  border-radius: 24rpx;
+  background: #ffffff;
+  box-shadow: 0 8rpx 28rpx rgba(16, 24, 40, 0.06);
+}
+
+.binding-title,
+.binding-description {
+  display: block;
+}
+
+.binding-title {
+  font-size: 32rpx;
+  font-weight: 650;
+  line-height: 44rpx;
+}
+
+.binding-description {
+  margin-top: 8rpx;
+  color: #667085;
+  font-size: 24rpx;
+  line-height: 36rpx;
+}
+
+.binding-input {
+  margin: 26rpx 0 20rpx;
+}
+
+.back-login {
+  width: 100%;
+  margin-top: 24rpx;
+  padding: 12rpx;
+  color: #2563eb;
+  font-size: 24rpx;
+}
+
+.login-note,
+.privacy-note {
+  display: block;
+  margin-top: 30rpx;
+  color: #98a2b3;
+  font-size: 21rpx;
+  line-height: 32rpx;
+  text-align: center;
+}
+
+.privacy-note {
+  margin-top: 10rpx;
+}

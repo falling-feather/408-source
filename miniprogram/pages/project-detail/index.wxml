@@ -1,0 +1,70 @@
+<view class="page page-compact" wx:if="{{ready}}">
+  <view class="project-header app-hero">
+    <view class="header-line">
+      <text class="badge">{{competition.level}}级竞赛</text>
+      <text class="status-{{project.status === 'completed' ? 'success' : 'primary'}}">{{project.status === 'completed' ? '项目已完成' : '项目进行中'}}</text>
+    </view>
+    <text class="project-title">{{competition.title}}</text>
+    <view class="meta-grid header-meta">
+      <view>
+        <text class="meta-label">参与方式</text>
+        <text class="meta-value">{{project.mode === 'team' ? '组队参与' : '个人参与'}}</text>
+      </view>
+      <view wx:if="{{project.mode === 'team'}}">
+        <text class="meta-label">组队码</text>
+        <text class="meta-value team-code">{{project.teamCode}}</text>
+      </view>
+      <view>
+        <text class="meta-label">节点进度</text>
+        <text class="meta-value">{{progressText}}</text>
+      </view>
+      <view>
+        <text class="meta-label">已获得价值</text>
+        <text class="meta-value status-success">{{earnedPoints}} 分</text>
+      </view>
+    </view>
+  </view>
+
+  <view class="section">
+    <view class="section-header">
+      <text class="section-title">项目成员</text>
+      <text class="divider-text">共{{members.length}}人</text>
+    </view>
+    <view class="member-line">
+      <view wx:for="{{members}}" wx:key="id" class="member-item">
+        <view class="member-avatar">{{item.avatarText}}</view>
+        <text class="member-name">{{item.nickname}}</text>
+      </view>
+    </view>
+  </view>
+
+  <view class="section">
+    <view class="section-header">
+      <text class="section-title">项目节点</text>
+      <text class="divider-text">审核通过后解锁下一节点</text>
+    </view>
+    <view class="timeline">
+      <button
+        wx:for="{{stages}}"
+        wx:key="id"
+        class="timeline-row"
+        data-id="{{item.id}}"
+        bindtap="openStage"
+      >
+        <view class="timeline-rail">
+          <view class="timeline-dot dot-{{item.statusTone}}">{{item.order}}</view>
+          <view wx:if="{{item.showLine}}" class="timeline-line"></view>
+        </view>
+        <view class="timeline-content">
+          <view class="timeline-title-line">
+            <text class="timeline-title">{{item.name}}</text>
+            <text class="status-{{item.statusTone}} timeline-status">{{item.statusLabel}}</text>
+          </view>
+          <text class="timeline-meta">节点权值 {{item.weight}} 分</text>
+          <text wx:if="{{item.submittedText}}" class="timeline-meta">最近提交 {{item.submittedText}}</text>
+          <text wx:if="{{item.reviewComment}}" class="review-preview">批注：{{item.reviewComment}}</text>
+        </view>
+      </button>
+    </view>
+  </view>
+</view>

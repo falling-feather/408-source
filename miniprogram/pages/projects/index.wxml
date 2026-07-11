@@ -1,0 +1,36 @@
+<view class="page">
+  <view class="project-heading app-hero">
+    <view>
+      <text class="page-heading">{{isAdmin ? '全部项目' : '我的项目'}}</text>
+      <text class="page-description">{{isAdmin ? '统一查看成员项目、材料与审核状态' : '跟进已参与比赛的项目节点'}}</text>
+    </view>
+    <view wx:if="{{isAdmin}}" class="review-summary">
+      <text class="review-count">{{pendingCount}}</text>
+      <text class="review-label">待审核</text>
+    </view>
+  </view>
+
+  <view wx:if="{{projects.length}}" class="project-list section">
+    <button
+      wx:for="{{projects}}"
+      wx:key="id"
+      class="project-row"
+      data-id="{{item.id}}"
+      bindtap="openProject"
+    >
+      <view class="project-topline">
+        <view class="project-title-wrap">
+          <text class="badge">{{item.level}}级</text>
+          <text class="project-title">{{item.competitionTitle}}</text>
+        </view>
+        <text class="status-{{item.statusTone}} project-status">{{item.statusLabel}}</text>
+      </view>
+      <text class="project-members">{{item.memberNames}}</text>
+      <view class="project-bottomline">
+        <text>{{item.modeLabel}}</text>
+        <text>当前：{{item.activeStageName}}</text>
+      </view>
+    </button>
+  </view>
+  <view wx:else class="empty-state section">暂无项目</view>
+</view>

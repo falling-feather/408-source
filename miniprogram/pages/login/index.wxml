@@ -1,0 +1,55 @@
+<view class="login-page">
+  <view class="login-hero">
+    <view class="brand-monogram">
+      <text class="brand-number">408</text>
+      <text class="brand-lab">LAB</text>
+    </view>
+    <text class="login-title">实验室协作</text>
+  </view>
+
+  <view class="login-panel">
+    <text class="login-description">用微信身份安全进入实验室工作台</text>
+
+    <view wx:if="{{needsProfile}}" class="binding-panel">
+      <text class="binding-title">完善实验室身份</text>
+      <text class="binding-description">微信身份已确认，请设置成员列表中显示的称呼。</text>
+      <input
+        class="field binding-input"
+        value="{{nickname}}"
+        maxlength="20"
+        placeholder="请输入姓名或实验室昵称"
+        bindinput="onNicknameInput"
+        confirm-type="done"
+        bindconfirm="completeWechatBinding"
+      />
+      <button class="btn btn-primary" bindtap="completeWechatBinding">完成绑定</button>
+    </view>
+
+    <view wx:elif="{{showLocalLogin}}" class="binding-panel">
+      <text class="binding-title">本地验收登录</text>
+      <text class="binding-description">用于切换不同角色测试，不代表真实微信账号。</text>
+      <input
+        class="field binding-input"
+        value="{{nickname}}"
+        maxlength="20"
+        placeholder="请输入测试昵称"
+        bindinput="onNicknameInput"
+        confirm-type="done"
+        bindconfirm="enterLocalWorkspace"
+      />
+      <button class="btn btn-primary" bindtap="enterLocalWorkspace">进入工作台</button>
+    </view>
+
+    <view wx:else class="login-actions">
+      <button class="btn wechat-button" disabled="{{busy}}" bindtap="startWechatLogin">
+        <view class="wechat-mark">微</view>
+        <text>{{busy ? '正在确认微信身份…' : '微信快捷登录'}}</text>
+      </button>
+      <button wx:if="{{localLoginEnabled}}" class="btn local-button" bindtap="toggleLocalLogin">本地验收登录</button>
+    </view>
+
+    <button wx:if="{{needsProfile || showLocalLogin}}" class="back-login" bindtap="backToWechatLogin">返回微信快捷登录</button>
+    <text class="login-note">{{modeNote}}</text>
+    <text class="privacy-note">登录即表示同意仅将微信身份用于账号唯一绑定和实验室成员管理。</text>
+  </view>
+</view>

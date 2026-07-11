@@ -1,0 +1,91 @@
+<view class="page page-compact" wx:if="{{competition}}">
+  <view class="competition-header app-hero">
+    <view class="header-line">
+      <text class="badge">{{competition.level}}级竞赛</text>
+      <button wx:if="{{isAdmin}}" class="section-link" bindtap="editCompetition">编辑比赛与节点</button>
+    </view>
+    <text class="competition-title">{{competition.title}}</text>
+    <text class="competition-description">{{competition.description}}</text>
+    <view class="meta-grid competition-meta-grid">
+      <view>
+        <text class="meta-label">比赛时间</text>
+        <text class="meta-value">{{competition.startDate}} 至 {{competition.endDate}}</text>
+      </view>
+      <view>
+        <text class="meta-label">比赛价值</text>
+        <text class="meta-value">{{competition.totalPoints}} 分</text>
+      </view>
+      <view>
+        <text class="meta-label">参与方式</text>
+        <text class="meta-value">{{participationText}}</text>
+      </view>
+      <view>
+        <text class="meta-label">已参与</text>
+        <text class="meta-value">{{participants.length}} 人</text>
+      </view>
+    </view>
+  </view>
+
+  <view class="section">
+    <view class="section-header">
+      <text class="section-title">参与比赛</text>
+    </view>
+    <view wx:if="{{project}}">
+      <view class="notice">
+        <text wx:if="{{project.mode === 'team'}}">已组队参与，组队码：{{project.teamCode}}</text>
+        <text wx:else>已个人参与，项目已创建。</text>
+      </view>
+      <button class="btn btn-primary project-button" bindtap="openProject">查看项目进度</button>
+    </view>
+    <view wx:else>
+      <button wx:if="{{allowIndividual}}" class="btn btn-secondary" bindtap="joinIndividually">个人参与</button>
+      <view wx:if="{{allowTeam}}" class="team-area">
+        <button class="btn btn-secondary" bindtap="createTeam">创建队伍并生成组队码</button>
+        <view class="team-code-row">
+          <input
+            class="field team-code-input"
+            value="{{teamCode}}"
+            maxlength="6"
+            placeholder="输入6位组队码"
+            bindinput="onTeamCodeInput"
+          />
+          <button class="btn btn-primary join-button" bindtap="joinTeam">加入队伍</button>
+        </view>
+      </view>
+    </view>
+  </view>
+
+  <view class="section">
+    <view class="section-header">
+      <text class="section-title">参与成员</text>
+      <text class="divider-text">本比赛共参与{{participants.length}}人</text>
+    </view>
+    <view wx:if="{{participants.length}}" class="list">
+      <view wx:for="{{participants}}" wx:key="id" class="list-row participant-row">
+        <view class="participant-avatar">{{item.avatarText}}</view>
+        <view class="list-main">
+          <text class="list-title">{{item.nickname}}</text>
+          <text class="list-meta"><text class="status-success">已参与</text> · {{item.summary}}</text>
+        </view>
+      </view>
+    </view>
+    <view wx:else class="empty-state">尚无成员参与</view>
+  </view>
+
+  <view class="section">
+    <view class="section-header">
+      <text class="section-title">项目节点</text>
+      <text class="divider-text">合计 {{competition.totalPoints}} 分</text>
+    </view>
+    <view class="stage-list">
+      <view wx:for="{{stages}}" wx:key="id" class="stage-row">
+        <view class="stage-index">{{item.order}}</view>
+        <view class="stage-main">
+          <text class="stage-name">{{item.name}}</text>
+          <text class="stage-weight">节点权值 {{item.weight}} 分</text>
+        </view>
+        <text wx:if="{{project}}" class="status-{{item.statusTone}} stage-status">{{item.statusLabel}}</text>
+      </view>
+    </view>
+  </view>
+</view>

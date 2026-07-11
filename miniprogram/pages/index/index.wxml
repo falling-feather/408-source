@@ -1,0 +1,90 @@
+<view class="page page-compact" wx:if="{{user}}">
+  <view class="workspace-header app-hero">
+    <view class="identity-row">
+      <view class="avatar">{{avatarText}}</view>
+      <view class="identity-main">
+        <text class="identity-name">{{user.nickname}}</text>
+        <text class="identity-role">{{roleText}}</text>
+      </view>
+      <view class="score-box">
+        <view><text class="points-value">{{user.points}}</text><text class="points-unit">分</text></view>
+        <text class="score-label">当前积分</text>
+      </view>
+    </view>
+  </view>
+
+  <view class="section">
+    <view class="section-header">
+      <text class="section-title">全局任务</text>
+      <button wx:if="{{isAdmin}}" class="section-link" bindtap="openTaskForm">发布任务</button>
+    </view>
+    <view wx:if="{{tasks.length}}" class="list">
+      <button
+        wx:for="{{tasks}}"
+        wx:key="id"
+        class="list-row task-row"
+        data-id="{{item.id}}"
+        bindtap="toggleTask"
+      >
+        <view class="task-check {{item.completed ? 'task-check-done' : ''}}">
+          <text wx:if="{{item.completed}}">✓</text>
+        </view>
+        <view class="list-main">
+          <text class="list-title {{item.completed ? 'task-title-done' : ''}}">{{item.title}}</text>
+          <text class="list-meta">截止 {{item.dueDate}}</text>
+        </view>
+        <text class="task-state status-{{item.stateTone}}">{{item.stateText}}</text>
+      </button>
+    </view>
+    <view wx:else class="empty-state">暂无全局任务</view>
+  </view>
+
+  <view class="section">
+    <view class="section-header">
+      <text class="section-title">已发布比赛</text>
+      <button class="section-link" bindtap="openCompetitions">查看全部</button>
+    </view>
+    <view wx:if="{{competitions.length}}" class="list">
+      <button
+        wx:for="{{competitions}}"
+        wx:key="id"
+        class="list-row"
+        data-id="{{item.id}}"
+        bindtap="openCompetition"
+      >
+        <view class="list-main">
+          <view class="competition-title-line">
+            <text class="badge">{{item.level}}级</text>
+            <text class="list-title competition-name">{{item.title}}</text>
+          </view>
+          <text class="list-meta">{{item.startDate}} 至 {{item.endDate}} · {{item.participantCount}}人参与</text>
+        </view>
+        <text class="status-{{item.statusTone}} list-status">{{item.statusLabel}}</text>
+      </button>
+    </view>
+    <view wx:else class="empty-state">暂无已发布比赛</view>
+  </view>
+
+  <view class="section">
+    <view class="section-header">
+      <text class="section-title">我的项目</text>
+      <button class="section-link" bindtap="openProjects">查看全部</button>
+    </view>
+    <view wx:if="{{projects.length}}" class="list">
+      <button
+        wx:for="{{projects}}"
+        wx:key="id"
+        class="list-row"
+        data-id="{{item.id}}"
+        bindtap="openProject"
+      >
+        <view class="list-main">
+          <text class="list-title">{{item.competitionTitle}}</text>
+          <text class="list-meta">{{item.modeLabel}} · 当前：{{item.activeStageName}}</text>
+        </view>
+        <text class="status-{{item.activeStatusTone}} list-status">{{item.activeStatusLabel}}</text>
+      </button>
+    </view>
+    <view wx:else class="empty-state">参与比赛后，项目进度会显示在这里</view>
+  </view>
+</view>

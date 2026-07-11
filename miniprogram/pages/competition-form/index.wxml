@@ -1,0 +1,83 @@
+<view class="page">
+  <view class="form-sheet">
+  <view class="field-group first-field">
+    <text class="field-label">比赛名称</text>
+    <input class="field" value="{{title}}" placeholder="请输入比赛名称" data-field="title" bindinput="onTextInput" />
+  </view>
+
+  <view class="field-group">
+    <text class="field-label">比赛说明</text>
+    <textarea class="textarea" value="{{description}}" maxlength="300" placeholder="说明比赛对象、要求或注意事项" data-field="description" bindinput="onTextInput" />
+  </view>
+
+  <view class="two-column">
+    <view class="field-group column-field">
+      <text class="field-label">比赛级别</text>
+      <picker range="{{levels}}" value="{{levelIndex}}" bindchange="onLevelChange">
+        <view class="field-picker">{{levels[levelIndex]}}级竞赛</view>
+      </picker>
+    </view>
+    <view class="field-group column-field">
+      <text class="field-label">总价值</text>
+      <input class="field" type="digit" value="{{totalPoints}}" placeholder="例如5" data-field="totalPoints" bindinput="onTextInput" />
+    </view>
+  </view>
+
+  <view class="field-group">
+    <text class="field-label">参与方式</text>
+    <picker range="{{modes}}" range-key="label" value="{{modeIndex}}" bindchange="onModeChange">
+      <view class="field-picker">{{modes[modeIndex].label}}</view>
+    </picker>
+  </view>
+
+  <view class="two-column">
+    <view class="field-group column-field">
+      <text class="field-label">开始日期</text>
+      <picker mode="date" value="{{startDate}}" bindchange="onStartDateChange">
+        <view class="field-picker">{{startDate}}</view>
+      </picker>
+    </view>
+    <view class="field-group column-field">
+      <text class="field-label">结束日期</text>
+      <picker mode="date" value="{{endDate}}" bindchange="onEndDateChange">
+        <view class="field-picker">{{endDate}}</view>
+      </picker>
+    </view>
+  </view>
+  </view>
+
+  <view class="section stage-editor">
+    <view class="section-header">
+      <view>
+        <text class="section-title stage-editor-title">项目节点</text>
+        <text class="stage-editor-note">当前合计 {{stageTotal}} 分，必须等于比赛总价值</text>
+      </view>
+      <button class="section-link" bindtap="addStage">添加节点</button>
+    </view>
+    <view wx:for="{{stages}}" wx:key="id" class="stage-edit-row">
+      <text class="stage-order">{{index + 1}}</text>
+      <input
+        class="field stage-name-input"
+        value="{{item.name}}"
+        placeholder="节点名称"
+        data-index="{{index}}"
+        data-field="name"
+        bindinput="onStageInput"
+      />
+      <input
+        class="field stage-weight-input"
+        type="digit"
+        value="{{item.weight}}"
+        placeholder="权值"
+        data-index="{{index}}"
+        data-field="weight"
+        bindinput="onStageInput"
+      />
+      <button class="remove-stage" data-index="{{index}}" bindtap="removeStage">删除</button>
+    </view>
+  </view>
+
+  <view class="form-actions">
+    <button class="btn btn-primary" bindtap="saveCompetition">发布并保存</button>
+  </view>
+</view>
