@@ -1,25 +1,26 @@
 .login-page {
   min-height: 100vh;
-  background: #ffffff;
+  background: #f7fbff;
 }
 
 .login-hero {
   display: flex;
-  min-height: 620rpx;
-  padding: calc(env(safe-area-inset-top) + 80rpx) 56rpx 92rpx;
+  min-height: 360rpx;
+  padding: calc(env(safe-area-inset-top) + 54rpx) 56rpx 58rpx;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  border-radius: 0 0 54% 54% / 0 0 11% 11%;
-  background: #0b1533;
-  color: #ffffff;
+  border-bottom: 2rpx solid #d7e8fa;
+  border-radius: 0;
+  background: #edf6ff;
+  color: #17243a;
 }
 
 .brand-monogram {
   display: flex;
   flex-direction: column;
   align-items: center;
-  color: #ffffff;
+  color: #3979e8;
   font-weight: 700;
   letter-spacing: 8rpx;
 }
@@ -31,31 +32,32 @@
 }
 
 .brand-number {
-  font-size: 88rpx;
+  font-size: 72rpx;
 }
 
 .brand-lab {
   margin-top: 14rpx;
-  font-size: 54rpx;
+  font-size: 40rpx;
   letter-spacing: 14rpx;
 }
 
 .login-title {
   display: block;
-  margin-top: 58rpx;
-  font-size: 54rpx;
+  margin-top: 36rpx;
+  color: #17243a;
+  font-size: 46rpx;
   font-weight: 700;
   line-height: 70rpx;
   letter-spacing: 4rpx;
 }
 
 .login-panel {
-  padding: 54rpx 48rpx calc(env(safe-area-inset-bottom) + 44rpx);
+  padding: 44rpx 40rpx calc(env(safe-area-inset-bottom) + 44rpx);
 }
 
 .login-description {
   display: block;
-  color: #475467;
+  color: #5e7390;
   font-size: 28rpx;
   line-height: 42rpx;
   text-align: center;
@@ -88,16 +90,16 @@
 
 .local-button {
   margin-top: 20rpx;
-  border-color: #2563eb;
-  color: #2563eb;
+  border-color: #b9d7ff;
+  color: #3979e8;
 }
 
 .binding-panel {
   padding: 30rpx;
-  border: 2rpx solid #e4e7ec;
-  border-radius: 24rpx;
+  border: 2rpx solid #e3edf7;
+  border-radius: 22rpx;
   background: #ffffff;
-  box-shadow: 0 8rpx 28rpx rgba(16, 24, 40, 0.06);
+  box-shadow: 0 4rpx 16rpx rgba(50, 104, 170, 0.04);
 }
 
 .binding-title,
@@ -113,7 +115,7 @@
 
 .binding-description {
   margin-top: 8rpx;
-  color: #667085;
+  color: #718096;
   font-size: 24rpx;
   line-height: 36rpx;
 }
@@ -126,7 +128,7 @@
   width: 100%;
   margin-top: 24rpx;
   padding: 12rpx;
-  color: #2563eb;
+  color: #3979e8;
   font-size: 24rpx;
 }
 
@@ -134,7 +136,7 @@
 .privacy-note {
   display: block;
   margin-top: 30rpx;
-  color: #98a2b3;
+  color: #91a1b5;
   font-size: 21rpx;
   line-height: 32rpx;
   text-align: center;

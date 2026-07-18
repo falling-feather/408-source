@@ -8,6 +8,8 @@ const {
 } = require("../config/auth");
 
 const STORAGE_KEY = "lab-collaboration-prototype-v2";
+const TASK_COMPLETION_RULES = ["read", "submission", "auto", "review"];
+const MAX_TASK_FILES = 6;
 
 let memoryState = null;
 let idCounter = 0;
@@ -31,6 +33,42 @@ function writeRaw(state) {
   }
 }
 
+function normalizeTaskState(state) {
+  state.tasks = Array.isArray(state.tasks) ? state.tasks : [];
+  state.taskCompletions = Array.isArray(state.taskCompletions)
+    ? state.taskCompletions
+    : [];
+  state.tasks.forEach((task) => {
+    task.completionRule = TASK_COMPLETION_RULES.includes(task.completionRule)
+      ? task.completionRule
+      : "read";
+    task.submissionRequirements = String(task.submissionRequirements || "");
+    task.autoCompleteAt = task.completionRule === "auto"
+      ? String(task.autoCompleteAt || "")
+      : "";
+    task.points = Number.isInteger(Number(task.points))
+      ? Math.max(0, Math.min(1000, Number(task.points)))
+      : 0;
+  });
+  state.taskCompletions.forEach((completion) => {
+    completion.id = String(
+      completion.id || `task-completion-${completion.taskId || "task"}-${completion.userId || "user"}`,
+    );
+    completion.status = ["completed", "pending_review", "rejected"].includes(
+      completion.status,
+    ) ? completion.status : "completed";
+    completion.materials = Array.isArray(completion.materials)
+      ? completion.materials.slice(0, MAX_TASK_FILES)
+      : [];
+    completion.note = String(completion.note || "");
+    completion.reviewComment = String(completion.reviewComment || "");
+    completion.reviewHistory = Array.isArray(completion.reviewHistory)
+      ? completion.reviewHistory
+      : [];
+    completion.awardedPoints = Number(completion.awardedPoints || 0);
+  });
+}
+
 function migrateState(stored) {
   if (!stored) {
     return { state: createInitialState(), changed: true };
@@ -38,7 +76,7 @@ function migrateState(stored) {
   if (stored.schemaVersion === SCHEMA_VERSION) {
     return { state: stored, changed: false };
   }
-  if (stored.schemaVersion === 2) {
+  if ([2, 3, 4, 5].includes(stored.schemaVersion)) {
     stored.schemaVersion = SCHEMA_VERSION;
     stored.settings = stored.settings || { superAdminIdentityKey: "" };
     stored.users = (stored.users || []).map((user) =>
@@ -51,6 +89,11 @@ function migrateState(stored) {
         user,
       ),
     );
+    stored.groups = Array.isArray(stored.groups) ? stored.groups : [];
+    stored.groupApplications = Array.isArray(stored.groupApplications)
+      ? stored.groupApplications
+      : [];
+    normalizeTaskState(stored);
     return { state: stored, changed: true };
   }
   return { state: createInitialState(), changed: true };
@@ -108,6 +151,7 @@ function readRaw() {
   }
   const migration = migrateState(stored);
   stored = migration.state;
+  normalizeTaskState(stored);
   const changed = ensureSuperAdmin(stored) || migration.changed;
   memoryState = clone(stored);
   if (changed && canUseStorage()) {
@@ -164,9 +208,165 @@ function scoreForUser(state, userId) {
     .reduce((sum, entry) => sum + Number(entry.amount || 0), 0);
 }
 
+function findGroup(state, groupId) {
+  return (state.groups || []).find((group) => group.id === groupId);
+}
+
+function findGroupForUser(state, userId) {
+  return (state.groups || []).find(
+    (group) => (group.memberIds || []).includes(userId),
+  ) || null;
+}
+
+function decorateGroup(state, group) {
+  const leader = group.leaderId ? findUser(state, group.leaderId) : null;
+  return Object.assign({}, group, {
+    memberIds: (group.memberIds || []).slice(),
+    memberCount: (group.memberIds || []).length,
+    leaderName: leader ? leader.nickname : "未设置",
+  });
+}
+
+function isGroupLeader(state, userId, groupId) {
+  const group = findGroup(state, groupId);
+  return Boolean(group && group.leaderId === userId);
+}
+
+function canManageGroupTasks(state, user, groupId) {
+  return isAdminRole(user.role) || isGroupLeader(state, user.id, groupId);
+}
+
+function canAccessTask(state, user, task) {
+  if (!task || task.status !== "published") return false;
+  if ((task.scope || "global") === "global") return true;
+  const group = findGroup(state, task.groupId);
+  return isAdminRole(user.role) || Boolean(
+    group && group.memberIds.includes(user.id),
+  );
+}
+
+function canManageTask(state, user, task) {
+  if (!task || !user) return false;
+  if ((task.scope || "global") === "global") return isAdminRole(user.role);
+  return canManageGroupTasks(state, user, task.groupId);
+}
+
+function automaticTaskCompletion(task, userId) {
+  if (!task || task.completionRule !== "auto" || !task.autoCompleteAt) return null;
+  const completeAt = new Date(task.autoCompleteAt).getTime();
+  if (!Number.isFinite(completeAt) || Date.now() < completeAt) return null;
+  return {
+    id: `task-auto-${task.id}-${userId || "viewer"}`,
+    taskId: task.id,
+    userId: userId || "",
+    status: "completed",
+    materials: [],
+    note: "",
+    completedAt: task.autoCompleteAt,
+    automatic: true,
+  };
+}
+
+function appendPointLedger(state, values) {
+  const amount = Number(values.amount || 0);
+  if (!amount) return null;
+  const entry = Object.assign({
+    id: createId("points"),
+    amount,
+    createdAt: now(),
+  }, values);
+  state.pointLedger.push(entry);
+  return entry;
+}
+
+function revalueTaskCompletionPoints(state, task, completion, actorId, detail) {
+  if (!completion || completion.status !== "completed") return 0;
+  const targetPoints = Math.max(0, Number(task.points || 0));
+  const awardedPoints = Number(completion.awardedPoints || 0);
+  const difference = targetPoints - awardedPoints;
+  if (difference) {
+    appendPointLedger(state, {
+      userId: completion.userId,
+      amount: difference,
+      taskId: task.id,
+      sourceType: awardedPoints === 0 ? "task" : "task_revalue",
+      source: `工作任务：${task.title}`,
+      detail: detail || (awardedPoints === 0
+        ? "完成工作任务"
+        : `任务分值由 ${awardedPoints} 分调整为 ${targetPoints} 分`),
+      approvedBy: actorId || task.createdBy || "",
+    });
+  }
+  completion.awardedPoints = targetPoints;
+  completion.pointAwardedAt = difference ? now() : completion.pointAwardedAt || "";
+  return difference;
+}
+
+function eligibleTaskUserIds(state, task) {
+  if ((task.scope || "global") === "group") {
+    const group = findGroup(state, task.groupId);
+    return group ? group.memberIds.slice() : [];
+  }
+  const completedAt = new Date(task.autoCompleteAt || now()).getTime();
+  return state.users
+    .filter((user) => {
+      const joinedAt = new Date(user.joinedAt || 0).getTime();
+      return !Number.isFinite(joinedAt) || !Number.isFinite(completedAt) ||
+        joinedAt <= completedAt;
+    })
+    .map((user) => user.id);
+}
+
+function settleAutomaticTasks(state, referenceTime) {
+  let changed = false;
+  state.tasks
+    .filter((task) => {
+      if (task.status !== "published" || task.completionRule !== "auto") return false;
+      const dueAt = new Date(task.autoCompleteAt || "").getTime();
+      const currentAt = new Date(referenceTime || Date.now()).getTime();
+      return Number.isFinite(dueAt) && Number.isFinite(currentAt) && currentAt >= dueAt;
+    })
+    .forEach((task) => {
+      eligibleTaskUserIds(state, task).forEach((userId) => {
+        const user = findUser(state, userId);
+        if (!user) return;
+        let completion = state.taskCompletions.find(
+          (item) => item.taskId === task.id && item.userId === userId,
+        );
+        if (!completion) {
+          completion = upsertTaskCompletion(state, task, user, {
+            status: "completed",
+            materials: [],
+            note: "",
+            automatic: true,
+            completedAt: task.autoCompleteAt,
+          });
+          changed = true;
+        }
+        if (
+          completion.status === "completed" &&
+          revalueTaskCompletionPoints(
+            state,
+            task,
+            completion,
+            task.createdBy,
+            "任务到达设定时间后自动完成",
+          )
+        ) {
+          changed = true;
+        }
+      });
+    });
+  return changed;
+}
+
 function decorateUser(state, user) {
+  const group = findGroupForUser(state, user.id);
   return Object.assign({}, user, {
     points: scoreForUser(state, user.id),
+    groupId: group ? group.id : "",
+    groupName: group ? group.name : "未分组",
+    isGroupLeader: Boolean(group && group.leaderId === user.id),
   });
 }
 
@@ -271,6 +471,47 @@ function loginWithIdentity(identity, nickname) {
   });
 }
 
+function updateProfile(payload) {
+  const data = payload || {};
+  const nickname = normalizeNickname(data.nickname);
+  if (!nickname) throw new Error("请输入昵称");
+  if (nickname.length > 20) throw new Error("昵称不能超过20个字符");
+
+  return mutate((state) => {
+    const user = requireKnownUser(state, state.currentUserId);
+    const nicknameOwner = state.users.find(
+      (item) => item.nickname === nickname && item.id !== user.id,
+    );
+    if (nicknameOwner) throw new Error("该昵称已被其他成员使用");
+    if (user.role === ROLES.SUPER_ADMIN && nickname !== SUPER_ADMIN_NICKNAME) {
+      throw new Error("本地验收最高管理员请保留默认昵称");
+    }
+    user.nickname = nickname;
+    if (Object.prototype.hasOwnProperty.call(data, "avatarUrl")) {
+      const avatarUrl = String(data.avatarUrl || "").trim();
+      if (avatarUrl.length > 512) throw new Error("头像地址无效");
+      user.avatarUrl = avatarUrl;
+    }
+    return decorateUser(state, user);
+  });
+}
+
+function uploadAvatar(tempFilePath) {
+  if (!tempFilePath) return Promise.reject(new Error("请选择头像"));
+  return Promise.resolve({ fileId: String(tempFilePath) });
+}
+
+function resolveAvatarUrl(avatarUrl) {
+  return Promise.resolve(String(avatarUrl || ""));
+}
+
+function resolveAvatarUrls(users) {
+  return Promise.resolve((Array.isArray(users) ? users : []).reduce((result, user) => {
+    result[user.id] = String(user.avatarUrl || "");
+    return result;
+  }, {}));
+}
+
 function logout() {
   mutate((state) => {
     state.currentUserId = "";
@@ -322,6 +563,206 @@ function setUserRole(targetUserId, role, actorUserId) {
     target.role = role;
     return decorateUser(state, target);
   });
+}
+
+function createGroup(payload, actorUserId) {
+  return mutate((state) => {
+    const actor = requireAdminUser(state, actorUserId);
+    const name = String(payload.name || "").trim();
+    const description = String(payload.description || "").trim();
+    if (!name) throw new Error("请输入小组名称");
+    if (name.length > 40) throw new Error("小组名称不能超过40个字符");
+    if (description.length > 500) throw new Error("小组说明不能超过500个字符");
+    if (state.groups.some((group) => group.name === name)) {
+      throw new Error("已存在同名小组");
+    }
+    const createdAt = now();
+    const group = {
+      id: createId("group"),
+      name,
+      description,
+      leaderId: "",
+      memberIds: [],
+      createdBy: actor.id,
+      createdAt,
+      updatedAt: createdAt,
+    };
+    state.groups.unshift(group);
+    return decorateGroup(state, group);
+  });
+}
+
+function updateGroup(payload, actorUserId) {
+  return mutate((state) => {
+    requireAdminUser(state, actorUserId);
+    const group = findGroup(state, String(payload.groupId || ""));
+    if (!group) throw new Error("小组不存在");
+    const name = String(payload.name || "").trim();
+    const description = String(payload.description || "").trim();
+    if (!name) throw new Error("请输入小组名称");
+    if (name.length > 40) throw new Error("小组名称不能超过40个字符");
+    if (description.length > 500) throw new Error("小组说明不能超过500个字符");
+    if (state.groups.some((item) => item.id !== group.id && item.name === name)) {
+      throw new Error("已存在同名小组");
+    }
+    group.name = name;
+    group.description = description;
+    group.updatedAt = now();
+    return decorateGroup(state, group);
+  });
+}
+
+function removeUserFromAllGroups(state, userId) {
+  state.groups.forEach((group) => {
+    const memberIndex = group.memberIds.indexOf(userId);
+    if (memberIndex < 0) return;
+    group.memberIds.splice(memberIndex, 1);
+    if (group.leaderId === userId) group.leaderId = "";
+    group.updatedAt = now();
+  });
+}
+
+function assignGroupMember(groupId, userId, actorUserId) {
+  return mutate((state) => {
+    requireAdminUser(state, actorUserId);
+    const member = requireKnownUser(state, userId);
+    const targetGroup = groupId ? findGroup(state, groupId) : null;
+    if (groupId && !targetGroup) throw new Error("小组不存在");
+    removeUserFromAllGroups(state, member.id);
+    if (targetGroup) {
+      targetGroup.memberIds.push(member.id);
+      targetGroup.updatedAt = now();
+    }
+    state.groupApplications = state.groupApplications.filter(
+      (application) => application.applicantId !== member.id ||
+        application.status !== "pending",
+    );
+    return decorateUser(state, member);
+  });
+}
+
+function setGroupLeader(groupId, leaderId, actorUserId) {
+  return mutate((state) => {
+    requireAdminUser(state, actorUserId);
+    const group = findGroup(state, groupId);
+    if (!group) throw new Error("小组不存在");
+    if (leaderId && !group.memberIds.includes(leaderId)) {
+      throw new Error("小组长必须是本组成员");
+    }
+    group.leaderId = leaderId || "";
+    group.updatedAt = now();
+    return decorateGroup(state, group);
+  });
+}
+
+function applyToGroup(groupId, userId) {
+  return mutate((state) => {
+    const user = requireKnownUser(state, userId);
+    const group = findGroup(state, groupId);
+    if (!group) throw new Error("小组不存在");
+    if (findGroupForUser(state, user.id)) {
+      throw new Error("你已经加入小组，如需调整请联系管理员");
+    }
+    if (state.groupApplications.some(
+      (application) => application.groupId === groupId &&
+        application.applicantId === user.id && application.status === "pending",
+    )) {
+      throw new Error("你已提交该小组的申请");
+    }
+    const application = {
+      id: createId("group-application"),
+      groupId,
+      applicantId: user.id,
+      status: "pending",
+      createdAt: now(),
+      reviewedAt: "",
+      reviewedBy: "",
+    };
+    state.groupApplications.unshift(application);
+    return application;
+  });
+}
+
+function reviewGroupApplication(applicationId, action, actorUserId) {
+  return mutate((state) => {
+    requireAdminUser(state, actorUserId);
+    const application = state.groupApplications.find(
+      (item) => item.id === applicationId,
+    );
+    if (!application) throw new Error("入组申请不存在");
+    if (application.status !== "pending") throw new Error("该申请已经处理");
+    if (!['approve', 'reject'].includes(action)) throw new Error("申请处理操作无效");
+    const group = findGroup(state, application.groupId);
+    const member = requireKnownUser(state, application.applicantId);
+    if (!group) throw new Error("申请关联的小组不存在");
+    application.status = action === "approve" ? "approved" : "rejected";
+    application.reviewedAt = now();
+    application.reviewedBy = actorUserId;
+    if (action === "approve") {
+      removeUserFromAllGroups(state, member.id);
+      group.memberIds.push(member.id);
+      group.updatedAt = now();
+      state.groupApplications = state.groupApplications.filter(
+        (item) => item.id === application.id ||
+          item.applicantId !== member.id || item.status !== "pending",
+      );
+    }
+    return application;
+  });
+}
+
+function deleteGroup(groupId, actorUserId) {
+  return mutate((state) => {
+    requireAdminUser(state, actorUserId);
+    const index = state.groups.findIndex((group) => group.id === groupId);
+    if (index < 0) throw new Error("小组不存在");
+    const taskIds = state.tasks
+      .filter((task) => task.groupId === groupId)
+      .map((task) => task.id);
+    state.groups.splice(index, 1);
+    state.groupApplications = state.groupApplications.filter(
+      (application) => application.groupId !== groupId,
+    );
+    state.tasks = state.tasks.filter((task) => task.groupId !== groupId);
+    state.taskCompletions = state.taskCompletions.filter(
+      (completion) => !taskIds.includes(completion.taskId),
+    );
+    return true;
+  });
+}
+
+function listGroups() {
+  const state = readRaw();
+  return state.groups
+    .map((group) => decorateGroup(state, group))
+    .sort((a, b) => a.name.localeCompare(b.name, "zh-CN"));
+}
+
+function getGroup(groupId) {
+  const state = readRaw();
+  const group = findGroup(state, groupId);
+  return group ? decorateGroup(state, group) : null;
+}
+
+function getUserGroup(userId) {
+  const state = readRaw();
+  const group = findGroupForUser(state, userId);
+  return group ? decorateGroup(state, group) : null;
+}
+
+function listGroupApplications(userId, includeAll) {
+  const state = readRaw();
+  return state.groupApplications
+    .filter((application) => includeAll || application.applicantId === userId)
+    .map((application) => {
+      const group = findGroup(state, application.groupId);
+      const applicant = findUser(state, application.applicantId);
+      return Object.assign({}, application, {
+        groupName: group ? group.name : "已删除小组",
+        applicantName: applicant ? applicant.nickname : "未知成员",
+      });
+    })
+    .sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt)));
 }
 
 function normalizeStages(stages) {
@@ -466,6 +907,27 @@ function saveCompetition(payload, actorUserId) {
     };
     state.competitions.unshift(competition);
     return competition;
+  });
+}
+
+function deleteCompetition(competitionId, actorUserId) {
+  return mutate((state) => {
+    requireAdminUser(state, actorUserId);
+    const index = state.competitions.findIndex(
+      (competition) => competition.id === competitionId,
+    );
+    if (index < 0) throw new Error("比赛不存在");
+    const projectIds = state.projects
+      .filter((project) => project.competitionId === competitionId)
+      .map((project) => project.id);
+    state.competitions.splice(index, 1);
+    state.projects = state.projects.filter(
+      (project) => project.competitionId !== competitionId,
+    );
+    state.pointLedger = state.pointLedger.filter(
+      (entry) => entry.competitionId !== competitionId,
+    );
+    return { competitionId, removedProjectCount: projectIds.length };
   });
 }
 
@@ -771,18 +1233,108 @@ function reviewStage(projectId, stageId, actorUserId, action, comment) {
 
 function saveTask(payload, actorUserId) {
   return mutate((state) => {
-    requireAdminUser(state, actorUserId);
+    const actor = requireKnownUser(state, actorUserId);
     const title = String(payload.title || "").trim();
     const description = String(payload.description || "").trim();
+    const submissionRequirements = String(
+      payload.submissionRequirements || "",
+    ).trim();
     const dueDate = String(payload.dueDate || "");
     if (!title) throw new Error("请输入任务名称");
     if (!dueDate) throw new Error("请选择截止日期");
+    const points = Number(payload.points || 0);
+    if (!Number.isInteger(points) || points < 0 || points > 1000) {
+      throw new Error("任务分值需为 0 到 1000 的整数");
+    }
+    const existing = payload.id
+      ? state.tasks.find((task) => task.id === payload.id)
+      : null;
+    if (payload.id && !existing) throw new Error("任务不存在");
+    if (
+      !isAdminRole(actor.role) &&
+      points !== Number(existing && existing.points || 0)
+    ) {
+      throw new Error("仅管理员可以设置或修改任务分值");
+    }
+    const scope = existing ? existing.scope || "global" : payload.scope || "global";
+    const groupId = existing ? existing.groupId || "" : String(payload.groupId || "");
+    if (scope === "global") {
+      if (!isAdminRole(actor.role)) throw new Error("仅管理员可以发布全局任务");
+    } else if (scope === "group") {
+      if (!findGroup(state, groupId)) throw new Error("任务所属小组不存在");
+      if (!canManageGroupTasks(state, actor, groupId)) {
+        throw new Error("仅该小组组长或管理员可以管理任务");
+      }
+    } else {
+      throw new Error("任务范围无效");
+    }
+    const completionRule = String(payload.completionRule || "read");
+    if (!TASK_COMPLETION_RULES.includes(completionRule)) {
+      throw new Error("任务完成规则无效");
+    }
+    let autoCompleteAt = "";
+    if (completionRule === "auto") {
+      autoCompleteAt = String(payload.autoCompleteAt || "");
+      if (!autoCompleteAt || !Number.isFinite(new Date(autoCompleteAt).getTime())) {
+        throw new Error("请设置有效的自动完成时间");
+      }
+    }
+    if (existing) {
+      const ruleChanged = (existing.completionRule || "read") !== completionRule;
+      const pointsChanged = Number(existing.points || 0) !== points;
+      const completedRecords = state.taskCompletions.filter(
+        (completion) => completion.taskId === existing.id &&
+          completion.status === "completed",
+      );
+      if (ruleChanged) {
+        existing.points = 0;
+        completedRecords.forEach((completion) => {
+          revalueTaskCompletionPoints(
+            state,
+            existing,
+            completion,
+            actor.id,
+            "任务完成规则调整，撤销原任务积分",
+          );
+        });
+      }
+      Object.assign(existing, {
+        title,
+        description,
+        dueDate,
+        completionRule,
+        submissionRequirements: ["submission", "review"].includes(completionRule)
+          ? submissionRequirements
+          : "",
+        autoCompleteAt,
+        points,
+        updatedAt: now(),
+      });
+      if (ruleChanged) {
+        state.taskCompletions = state.taskCompletions.filter(
+          (completion) => completion.taskId !== existing.id,
+        );
+      } else if (pointsChanged) {
+        completedRecords.forEach((completion) => {
+          revalueTaskCompletionPoints(state, existing, completion, actor.id);
+        });
+      }
+      return existing;
+    }
     const task = {
       id: createId("task"),
       title,
       description,
       dueDate,
+      scope,
+      groupId: scope === "group" ? groupId : "",
       status: "published",
+      completionRule,
+      submissionRequirements: ["submission", "review"].includes(completionRule)
+        ? submissionRequirements
+        : "",
+      autoCompleteAt,
+      points,
       createdBy: actorUserId,
       createdAt: now(),
     };
@@ -793,33 +1345,235 @@ function saveTask(payload, actorUserId) {
 
 function listTasks(userId) {
   const state = readRaw();
-  return state.tasks.map((task) => {
-    const completion = state.taskCompletions.find(
-      (item) => item.taskId === task.id && item.userId === userId,
-    );
+  if (settleAutomaticTasks(state)) writeRaw(state);
+  const user = findUser(state, userId);
+  if (!user) return [];
+  const completionsByTaskId = state.taskCompletions.reduce((map, completion) => {
+    if (completion.userId === userId) map[completion.taskId] = completion;
+    return map;
+  }, Object.create(null));
+  return state.tasks.filter((task) => canAccessTask(state, user, task)).map((task) => {
+    const completion = completionsByTaskId[task.id] ||
+      automaticTaskCompletion(task, userId);
     return Object.assign({}, task, {
-      completed: Boolean(completion),
+      completed: Boolean(completion && completion.status === "completed"),
+      completionStatus: completion ? completion.status : "pending",
       completedAt: completion ? completion.completedAt : "",
+      reviewComment: completion ? completion.reviewComment || "" : "",
     });
   });
 }
 
+function getTaskCompletion(taskId, userId) {
+  const state = readRaw();
+  const task = state.tasks.find((item) => item.id === taskId);
+  if (!task) return null;
+  const completion = state.taskCompletions.find(
+    (item) => item.taskId === taskId && item.userId === userId,
+  );
+  return clone(completion || automaticTaskCompletion(task, userId));
+}
+
+function upsertTaskCompletion(state, task, user, values) {
+  let completion = state.taskCompletions.find(
+    (item) => item.taskId === task.id && item.userId === user.id,
+  );
+  if (!completion) {
+    completion = {
+      id: createId("task-completion"),
+      taskId: task.id,
+      userId: user.id,
+      materials: [],
+      note: "",
+      reviewComment: "",
+      reviewHistory: [],
+      createdAt: now(),
+    };
+    state.taskCompletions.push(completion);
+  }
+  Object.assign(completion, values, { updatedAt: now() });
+  return completion;
+}
+
+function confirmTaskRead(taskId, userId) {
+  return mutate((state) => {
+    const user = requireKnownUser(state, userId);
+    const task = state.tasks.find((item) => item.id === taskId);
+    if (!task || !canAccessTask(state, user, task)) {
+      throw new Error("任务不存在或你无权访问");
+    }
+    if ((task.completionRule || "read") !== "read") {
+      throw new Error("该任务不能通过阅读确认完成");
+    }
+    const completedAt = now();
+    const completion = upsertTaskCompletion(state, task, user, {
+      status: "completed",
+      readAt: completedAt,
+      completedAt,
+      materials: [],
+      note: "",
+    });
+    revalueTaskCompletionPoints(state, task, completion, user.id);
+    return completion;
+  });
+}
+
+function submitTask(taskId, payload, userId) {
+  return mutate((state) => {
+    const user = requireKnownUser(state, userId);
+    const task = state.tasks.find((item) => item.id === taskId);
+    if (!task || !canAccessTask(state, user, task)) {
+      throw new Error("任务不存在或你无权访问");
+    }
+    if (!["submission", "review"].includes(task.completionRule)) {
+      throw new Error("该任务不需要提交材料");
+    }
+    const rawMaterials = Array.isArray(payload && payload.materials)
+      ? payload.materials
+      : [];
+    if (!rawMaterials.length) throw new Error("请至少提交一份材料");
+    if (rawMaterials.length > MAX_TASK_FILES) {
+      throw new Error(`每次最多提交 ${MAX_TASK_FILES} 份材料`);
+    }
+    const materials = rawMaterials.map((material, index) => {
+      const fileName = String(material && material.fileName || "").trim();
+      const fileSize = Number(material && material.fileSize || 0);
+      const fileId = String(material && material.fileId || "");
+      const cloudPath = String(material && material.cloudPath || "");
+      const tempFilePath = String(material && material.tempFilePath || "");
+      if (!fileName) throw new Error(`第 ${index + 1} 份文件名无效`);
+      if (!fileId && !tempFilePath) throw new Error(`第 ${index + 1} 份材料无效`);
+      if (!Number.isFinite(fileSize) || fileSize < 0 || fileSize > 20 * 1024 * 1024) {
+        throw new Error("单份材料大小不能超过20MB");
+      }
+      return { fileName, fileSize, fileId, cloudPath, tempFilePath };
+    });
+    const submittedAt = now();
+    const needsReview = task.completionRule === "review";
+    const completion = upsertTaskCompletion(state, task, user, {
+      status: needsReview ? "pending_review" : "completed",
+      materials,
+      note: String(payload && payload.note || "").trim(),
+      submittedAt,
+      completedAt: needsReview ? "" : submittedAt,
+      reviewComment: "",
+      reviewedAt: "",
+      reviewedBy: "",
+    });
+    if (!needsReview) {
+      revalueTaskCompletionPoints(state, task, completion, user.id);
+    }
+    return completion;
+  });
+}
+
+function reviewTaskSubmission(taskId, targetUserId, action, comment, actorUserId) {
+  return mutate((state) => {
+    const actor = requireKnownUser(state, actorUserId);
+    const task = state.tasks.find((item) => item.id === taskId);
+    if (!task || !canManageTask(state, actor, task)) {
+      throw new Error("你无权审核该任务");
+    }
+    if (task.completionRule !== "review") throw new Error("该任务不需要审核");
+    const completion = state.taskCompletions.find(
+      (item) => item.taskId === taskId && item.userId === targetUserId,
+    );
+    if (!completion || completion.status !== "pending_review") {
+      throw new Error("当前没有待审核的任务材料");
+    }
+    if (!["approve", "reject"].includes(action)) throw new Error("审核操作无效");
+    const reviewComment = String(comment || "").trim();
+    if (action === "reject" && !reviewComment) throw new Error("驳回时请填写修改意见");
+    const reviewedAt = now();
+    Object.assign(completion, {
+      status: action === "approve" ? "completed" : "rejected",
+      completedAt: action === "approve" ? reviewedAt : "",
+      reviewComment,
+      reviewedAt,
+      reviewedBy: actor.id,
+      updatedAt: reviewedAt,
+    });
+    completion.reviewHistory = completion.reviewHistory || [];
+    completion.reviewHistory.push({
+      action,
+      comment: reviewComment,
+      reviewedAt,
+      reviewedBy: actor.id,
+    });
+    if (action === "approve") {
+      revalueTaskCompletionPoints(state, task, completion, actor.id);
+    }
+    return completion;
+  });
+}
+
+function listTaskSubmissions(taskId) {
+  const state = readRaw();
+  return state.taskCompletions
+    .filter((completion) => completion.taskId === taskId)
+    .map((completion) => {
+      const user = findUser(state, completion.userId);
+      return Object.assign({}, clone(completion), {
+        userName: user ? user.nickname : "未知成员",
+        userAvatarUrl: user ? user.avatarUrl || "" : "",
+      });
+    })
+    .sort((a, b) => String(b.updatedAt || b.submittedAt || b.completedAt || "")
+      .localeCompare(String(a.updatedAt || a.submittedAt || a.completedAt || "")));
+}
+
 function toggleTaskCompletion(taskId, userId) {
   return mutate((state) => {
-    requireKnownUser(state, userId);
-    if (!state.tasks.some((task) => task.id === taskId)) {
-      throw new Error("任务不存在");
+    const user = requireKnownUser(state, userId);
+    const task = state.tasks.find((item) => item.id === taskId);
+    if (!task || !canAccessTask(state, user, task)) {
+      throw new Error("任务不存在或你无权访问");
+    }
+    if ((task.completionRule || "read") !== "read") {
+      throw new Error("请进入任务详情按要求完成");
     }
     const index = state.taskCompletions.findIndex(
       (item) => item.taskId === taskId && item.userId === userId,
     );
     if (index >= 0) {
+      const completion = state.taskCompletions[index];
+      if (completion.status === "completed") {
+        const originalPoints = Number(task.points || 0);
+        task.points = 0;
+        revalueTaskCompletionPoints(
+          state,
+          task,
+          completion,
+          user.id,
+          "重新打开任务，撤销原任务积分",
+        );
+        task.points = originalPoints;
+      }
       state.taskCompletions.splice(index, 1);
       return false;
     }
-    state.taskCompletions.push({ taskId, userId, completedAt: now() });
+    const completedAt = now();
+    const completion = {
+      id: createId("task-completion"),
+      taskId,
+      userId,
+      status: "completed",
+      materials: [],
+      note: "",
+      readAt: completedAt,
+      completedAt,
+      createdAt: completedAt,
+      updatedAt: completedAt,
+    };
+    state.taskCompletions.push(completion);
+    revalueTaskCompletionPoints(state, task, completion, user.id);
     return true;
   });
+}
+
+function getTask(taskId) {
+  const task = readRaw().tasks.find((item) => item.id === taskId);
+  return clone(task || null);
 }
 
 function getLeaderboard() {
@@ -828,6 +1582,39 @@ function getLeaderboard() {
     .map((user) => decorateUser(state, user))
     .sort((a, b) => b.points - a.points || a.nickname.localeCompare(b.nickname, "zh-CN"))
     .map((user, index) => Object.assign({}, user, { rank: index + 1 }));
+}
+
+function adjustUserPoints(userId, amount, reason, actorUserId) {
+  return mutate((state) => {
+    const actor = requireAdminUser(state, actorUserId);
+    const target = findUser(state, String(userId || ""));
+    if (!target) throw new Error("成员不存在");
+    const normalizedAmount = Number(amount || 0);
+    if (
+      !Number.isInteger(normalizedAmount) ||
+      normalizedAmount === 0 ||
+      Math.abs(normalizedAmount) > 10000
+    ) {
+      throw new Error("单次积分调整需为 -10000 到 10000 之间的非零整数");
+    }
+    const normalizedReason = String(reason || "").trim();
+    if (!normalizedReason) throw new Error("请输入积分调整原因");
+    if (normalizedReason.length > 500) throw new Error("积分调整原因不能超过500个字符");
+    const entry = appendPointLedger(state, {
+      userId: target.id,
+      amount: normalizedAmount,
+      sourceType: "manual_adjustment",
+      source: normalizedAmount > 0 ? "管理员奖励" : "管理员扣分",
+      detail: normalizedReason,
+      approvedBy: actor.id,
+    });
+    return {
+      userId: target.id,
+      ledgerId: entry.id,
+      amount: normalizedAmount,
+      points: scoreForUser(state, target.id),
+    };
+  });
 }
 
 function getPointDetails(userId) {
@@ -864,7 +1651,20 @@ module.exports = {
   getUserByIdentityKey,
   listUsers,
   setUserRole,
+  updateProfile,
+  createGroup,
+  updateGroup,
+  deleteGroup,
+  assignGroupMember,
+  setGroupLeader,
+  applyToGroup,
+  reviewGroupApplication,
+  listGroups,
+  getGroup,
+  getUserGroup,
+  listGroupApplications,
   saveCompetition,
+  deleteCompetition,
   listCompetitions,
   getCompetition,
   joinCompetitionIndividually,
@@ -881,11 +1681,21 @@ module.exports = {
   submitStage,
   reviewStage,
   saveTask,
+  getTask,
+  getTaskCompletion,
   listTasks,
+  confirmTaskRead,
+  submitTask,
+  reviewTaskSubmission,
+  listTaskSubmissions,
   toggleTaskCompletion,
   getLeaderboard,
+  adjustUserPoints,
   getPointDetails,
   getPendingReviewCount,
+  uploadAvatar,
+  resolveAvatarUrl,
+  resolveAvatarUrls,
   resetLocalData,
   __getState: readRaw,
 };

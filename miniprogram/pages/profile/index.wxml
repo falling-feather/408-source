@@ -1,7 +1,11 @@
 <view class="page page-compact" wx:if="{{user}}">
   <view class="profile-header app-hero">
     <view class="identity-row">
-      <view class="avatar profile-avatar">{{avatarText}}</view>
+      <button class="profile-avatar-trigger" bindtap="openProfileEditor" aria-label="编辑头像和昵称">
+        <view wx:if="{{avatarDisplayUrl}}" class="profile-avatar profile-avatar-image-wrap"><image class="profile-avatar-image" src="{{avatarDisplayUrl}}" mode="aspectFill" /></view>
+        <view wx:else class="avatar profile-avatar">{{avatarText}}</view>
+        <text class="profile-avatar-edit">编辑</text>
+      </button>
       <view class="identity-main">
         <text class="identity-name">{{user.nickname}}</text>
         <text class="identity-role">{{roleText}}</text>
@@ -9,20 +13,19 @@
       </view>
       <view class="profile-score"><text class="points-value">{{user.points}}</text><text class="points-unit">分</text></view>
     </view>
-  </view>
-
-  <view class="profile-stats">
-    <view class="profile-stat">
-      <text class="stat-value">{{projectCount}}</text>
-      <text class="stat-label">参与项目</text>
-    </view>
-    <view class="profile-stat">
-      <text class="stat-value">{{completedProjectCount}}</text>
-      <text class="stat-label">已完成项目</text>
-    </view>
-    <view class="profile-stat">
-      <text class="stat-value">{{user.points}}</text>
-      <text class="stat-label">累计积分</text>
+    <view class="profile-stats profile-stats-inline">
+      <view class="profile-stat">
+        <text class="stat-value">{{projectCount}}</text>
+        <text class="stat-label">参与项目</text>
+      </view>
+      <view class="profile-stat">
+        <text class="stat-value">{{completedProjectCount}}</text>
+        <text class="stat-label">已完成项目</text>
+      </view>
+      <view class="profile-stat">
+        <text class="stat-value">{{user.points}}</text>
+        <text class="stat-label">累计积分</text>
+      </view>
     </view>
   </view>
 
@@ -38,6 +41,13 @@
       <view class="menu-main">
         <text class="menu-title">我的项目</text>
         <text class="menu-description">查看参与比赛与节点进度</text>
+      </view>
+      <text class="chevron">›</text>
+    </button>
+    <button class="menu-row" bindtap="openGroups">
+      <view class="menu-main">
+        <text class="menu-title">我的小组</text>
+        <text class="menu-description">申请加入小组并查看组内任务</text>
       </view>
       <text class="chevron">›</text>
     </button>
@@ -61,10 +71,27 @@
       </view>
       <text class="chevron">›</text>
     </button>
-    <button wx:if="{{isSuperAdmin}}" class="menu-row" bindtap="openMemberAdmin">
+    <button class="menu-row" bindtap="openMemberAdmin">
       <view class="menu-main">
-        <text class="menu-title">成员权限管理</text>
-        <text class="menu-description">任命或移除普通管理员</text>
+        <text class="menu-title">人员与小组管理</text>
+        <text class="menu-description">统一查看成员、调配小组和处理申请</text>
+      </view>
+      <text class="chevron">›</text>
+    </button>
+    <button class="menu-row" bindtap="openPointsAdmin">
+      <view class="menu-main">
+        <text class="menu-title">积分管理</text>
+        <text class="menu-description">为成员奖励或扣减积分，并查看调整流水</text>
+      </view>
+      <text class="chevron">›</text>
+    </button>
+  </view>
+
+  <view wx:if="{{isAdmin || isGroupLeader}}" class="section menu-section">
+    <button class="menu-row" bindtap="openAttendanceRules">
+      <view class="menu-main">
+        <text class="menu-title">打卡规则管理</text>
+        <text class="menu-description">设置位置范围、有效时段和弹性打卡时间</text>
       </view>
       <text class="chevron">›</text>
     </button>
@@ -75,4 +102,53 @@
   </view>
 
   <button class="btn btn-danger logout-button" bindtap="logout">退出登录</button>
+</view>
+
+<view wx:else class="page page-compact">
+  <view class="profile-header app-hero visitor-profile">
+    <view class="identity-row">
+      <view class="avatar profile-avatar">访</view>
+      <view class="identity-main">
+        <text class="identity-name">访客浏览模式</text>
+        <text class="identity-role">公开赛事、任务概览和积分榜均可查看</text>
+      </view>
+    </view>
+  </view>
+  <view class="section guest-profile-card">
+    <text class="section-title">登录后解锁完整功能</text>
+    <text class="guest-profile-description">完成微信身份绑定后即可参与比赛、加入小组、提交材料、位置打卡和管理个人资料。</text>
+    <button class="btn btn-primary" bindtap="goLogin">登录 / 绑定微信身份</button>
+  </view>
+</view>
+
+<view wx:if="{{user && showProfileEditor}}" class="profile-editor-mask" catchtap="closeProfileEditor" catchtouchmove="noop">
+  <view class="profile-editor-dialog" catchtap="noop" role="dialog" aria-label="编辑个人资料">
+    <view class="profile-editor-dialog-header">
+      <view class="profile-editor-dialog-copy">
+        <text class="profile-editor-dialog-title">编辑个人资料</text>
+        <text class="profile-editor-dialog-description">更换头像或修改昵称</text>
+      </view>
+      <button class="profile-editor-close" bindtap="closeProfileEditor">关闭</button>
+    </view>
+    <view class="profile-editor-content">
+      <button class="profile-avatar-picker" open-type="chooseAvatar" bindchooseavatar="onChooseAvatar">
+        <view wx:if="{{draftAvatarDisplayUrl}}" class="profile-avatar-picker-frame"><image class="profile-avatar-image" src="{{draftAvatarDisplayUrl}}" mode="aspectFill" /><text class="avatar-picker-label">更换头像</text></view>
+        <view wx:else class="profile-avatar-picker-frame avatar"><text>{{avatarText}}</text><text class="avatar-picker-label">选择头像</text></view>
+      </button>
+      <view class="profile-nickname-field">
+        <text class="field-label">昵称</text>
+        <input class="field" type="nickname" value="{{draftNickname}}" maxlength="20" placeholder="请输入或选择微信昵称" bindinput="onNicknameInput" />
+        <text class="profile-help">点击输入框可快捷填充微信昵称；头像仅在保存后更新。</text>
+      </view>
+    </view>
+    <view class="profile-editor-actions">
+      <button class="btn btn-secondary" disabled="{{savingProfile}}" bindtap="closeProfileEditor">取消</button>
+      <button class="btn btn-primary" loading="{{savingProfile}}" disabled="{{savingProfile}}" bindtap="saveProfile">保存资料</button>
+    </view>
+  </view>
+</view>
+
+<view class="profile-footer">
+  <text class="profile-footer-credit">made by fallingfeather，版本号 {{appVersion}}</text>
+  <text class="profile-footer-runtime">本程序已在随时准备跑路的情况下以极其不稳定的模式运行了{{runtimeText}}</text>
 </view>

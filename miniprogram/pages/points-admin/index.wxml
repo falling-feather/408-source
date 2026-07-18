@@ -1,0 +1,68 @@
+<view class="page page-compact" wx:if="{{admin}}">
+  <view class="points-admin-hero app-hero">
+    <text class="page-heading">积分管理</text>
+    <text class="page-description">任务分值自动结算；特殊贡献与纠错可在这里手工奖扣，并保留完整流水。</text>
+  </view>
+
+  <view class="section adjustment-section">
+    <view class="section-header">
+      <text class="section-title">手工调整</text>
+      <text class="divider-text">{{members.length}} 名成员</text>
+    </view>
+
+    <view class="field-group first-field">
+      <text class="field-label">选择成员</text>
+      <picker mode="selector" range="{{memberLabels}}" value="{{selectedIndex}}" bindchange="onMemberChange">
+        <view class="member-picker">
+          <view wx:if="{{selectedMember}}" class="member-picker-profile">
+            <view class="avatar member-avatar">{{selectedMember.avatarText}}</view>
+            <view class="list-main">
+              <text class="list-title">{{selectedMember.nickname}}</text>
+              <text class="list-meta">{{selectedMember.roleText}} · 当前 {{selectedMember.points}} 分</text>
+            </view>
+          </view>
+          <text class="picker-action">更换成员</text>
+        </view>
+      </picker>
+    </view>
+
+    <view class="field-group">
+      <text class="field-label">调整方式</text>
+      <view class="mode-switch">
+        <button class="mode-option {{mode === 'reward' ? 'mode-option-active' : ''}}" data-mode="reward" bindtap="selectMode">奖励积分</button>
+        <button class="mode-option mode-option-deduct {{mode === 'deduct' ? 'mode-option-deduct-active' : ''}}" data-mode="deduct" bindtap="selectMode">扣减积分</button>
+      </view>
+    </view>
+
+    <view class="adjustment-grid">
+      <view class="field-group">
+        <text class="field-label">分值</text>
+        <input class="field" type="number" value="{{amount}}" maxlength="5" placeholder="请输入整数" data-field="amount" bindinput="onInput" />
+      </view>
+      <view class="field-group reason-field">
+        <text class="field-label">调整原因</text>
+        <textarea class="textarea adjustment-reason" value="{{reason}}" maxlength="500" placeholder="例如：协助完成设备维护；历史积分纠错" data-field="reason" bindinput="onInput" />
+      </view>
+    </view>
+
+    <button class="btn {{mode === 'deduct' ? 'btn-danger' : 'btn-primary'}} submit-adjustment" loading="{{submitting}}" disabled="{{submitting || !selectedMember}}" bindtap="submitAdjustment">{{mode === 'deduct' ? '确认扣减积分' : '确认奖励积分'}}</button>
+  </view>
+
+  <view class="section ledger-section">
+    <view class="section-header">
+      <text class="section-title">{{selectedMember ? selectedMember.nickname + '的积分流水' : '积分流水'}}</text>
+      <text class="divider-text">最近 {{details.length}} 条</text>
+    </view>
+    <view wx:if="{{details.length}}" class="list">
+      <view wx:for="{{details}}" wx:key="id" class="list-row ledger-row">
+        <view class="list-main">
+          <text class="list-title">{{item.source}}</text>
+          <text class="list-meta">{{item.detail}}</text>
+          <text class="list-meta">{{item.timeText}}</text>
+        </view>
+        <text class="ledger-amount ledger-amount-{{item.amountTone}}">{{item.amountText}}</text>
+      </view>
+    </view>
+    <view wx:else class="empty-state">该成员暂无积分记录</view>
+  </view>
+</view>

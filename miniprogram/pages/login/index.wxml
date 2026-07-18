@@ -15,6 +15,7 @@
       <text class="binding-description">微信身份已确认，请设置成员列表中显示的称呼。</text>
       <input
         class="field binding-input"
+        type="nickname"
         value="{{nickname}}"
         maxlength="20"
         placeholder="请输入姓名或实验室昵称"

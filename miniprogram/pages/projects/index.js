@@ -1,5 +1,5 @@
 const store = require("../../services/backend");
-const { requireUser } = require("../../utils/auth");
+const { getViewer, requireUser } = require("../../utils/auth");
 const { stageStatusLabel, stageStatusTone } = require("../../utils/presenters");
 const { isAdminRole } = require("../../config/auth");
 
@@ -37,10 +37,9 @@ Page({
   },
 
   async onShow() {
-    const user = await requireUser();
-    if (!user) return;
-    const isAdmin = isAdminRole(user.role);
-    const source = store.listProjectContexts(user.id, isAdmin);
+    const user = await getViewer();
+    const isAdmin = Boolean(user && isAdminRole(user.role));
+    const source = user ? store.listProjectContexts(user.id, isAdmin) : [];
     this.setData({
       user,
       isAdmin,
@@ -49,7 +48,8 @@ Page({
     });
   },
 
-  openProject(event) {
+  async openProject(event) {
+    if (!await requireUser()) return;
     wx.navigateTo({
       url: "/pages/project-detail/index?id=" + event.currentTarget.dataset.id,
     });

@@ -1,9 +1,9 @@
 .points-header {
-  padding-top: 28rpx;
+  padding-top: 18rpx;
 }
 
 .points-header .identity-role {
-  color: #b9c0d0;
+  color: #718096;
 }
 
 .detail-row {
@@ -15,4 +15,8 @@
   color: #079455;
   font-size: 32rpx;
   font-weight: 700;
+}
+
+.detail-points-negative {
+  color: #d92d20;
 }

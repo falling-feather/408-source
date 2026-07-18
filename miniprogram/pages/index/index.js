@@ -1,5 +1,5 @@
 const store = require("../../services/backend");
-const { requireUser } = require("../../utils/auth");
+const { getViewer, requireUser } = require("../../utils/auth");
 const {
   roleLabel,
   competitionStatus,
@@ -7,6 +7,7 @@ const {
   stageStatusTone,
 } = require("../../utils/presenters");
 const { isAdminRole } = require("../../config/auth");
+const { getCurrentLocation } = require("../../utils/location");
 
 function presentProject(context) {
   const project = context.project;
@@ -32,26 +33,54 @@ function presentProject(context) {
   });
 }
 
+function formatMinutes(minutes) {
+  const value = Math.max(0, Number(minutes || 0));
+  const hours = Math.floor(value / 60);
+  const rest = value % 60;
+  return hours ? `${hours}小时${rest}分` : `${rest}分`;
+}
+
+function presentTask(task) {
+  const statuses = {
+    completed: { text: "已完成", tone: "success" },
+    pending_review: { text: "待审核", tone: "warning" },
+    rejected: { text: "需修改", tone: "danger" },
+    pending: { text: "待完成", tone: "primary" },
+  };
+  const rules = {
+    read: "阅读确认",
+    submission: "提交材料",
+    review: "审核完成",
+    auto: "自动完成",
+  };
+  const status = statuses[task.completionStatus] || statuses.pending;
+  return Object.assign({}, task, {
+    stateText: status.text,
+    stateTone: status.tone,
+    scopeText: task.scope === "group" ? "小组任务" : "全局任务",
+    ruleText: rules[task.completionRule] || rules.read,
+  });
+}
+
 Page({
   data: {
     user: null,
     avatarText: "",
+    avatarDisplayUrl: "",
     roleText: "",
     isAdmin: false,
     tasks: [],
     competitions: [],
     projects: [],
+    attendance: null,
+    attendanceButtonText: "上班打卡",
+    attendanceButtonDisabled: false,
+    attendanceSummaryText: "登录后可按位置和时段完成打卡",
   },
 
   async onShow() {
-    const user = await requireUser();
-    if (!user) return;
-    const tasks = store.listTasks(user.id).map((task) =>
-      Object.assign({}, task, {
-        stateText: task.completed ? "已完成" : "待完成",
-        stateTone: task.completed ? "success" : "primary",
-      }),
-    );
+    const user = await getViewer();
+    const tasks = store.listTasks(user ? user.id : "").map(presentTask);
     const participantCounts = store.getCompetitionParticipantCounts();
     const competitions = store.listCompetitions().slice(0, 3).map((competition) => {
       const status = competitionStatus(competition);
@@ -62,43 +91,67 @@ Page({
       });
     });
     const projects = store
-      .listProjectContexts(user.id, false)
+      .listProjectContexts(user ? user.id : "", false)
       .slice(0, 3)
       .map(presentProject);
 
+    const attendance = user ? store.getAttendanceStatus() : null;
     this.setData({
       user,
-      avatarText: user.nickname.slice(0, 1),
-      roleText: roleLabel(user.role),
-      isAdmin: isAdminRole(user.role),
+      avatarText: user ? user.nickname.slice(0, 1) : "访",
+      avatarDisplayUrl: "",
+      roleText: user ? roleLabel(user.role) : "访客浏览模式",
+      isAdmin: Boolean(user && isAdminRole(user.role)),
       tasks,
       competitions,
       projects,
+      attendance,
+      attendanceButtonText: attendance && attendance.active
+        ? "下班"
+        : attendance && attendance.canClockIn === false
+          ? "当前不可打卡"
+          : "上班打卡",
+      attendanceButtonDisabled: Boolean(
+        attendance && !attendance.active && attendance.canClockIn === false,
+      ),
+      attendanceSummaryText: attendance
+        ? attendance.active
+          ? attendance.inGracePeriod
+            ? `已进入签退弹性期，请在弹性时间结束前下班，否则本次记录将被清除`
+            : `正在打卡：${attendance.activeRuleNames.join("、")} · 今日第 ${Math.max(1, attendance.todaySessionCount)} 次`
+          : attendance.autoEnded
+            ? `本时段已于规则结束时间自动停止，今日累计 ${formatMinutes(attendance.todayMinutes)}`
+            : `今日累计 ${formatMinutes(attendance.todayMinutes)} · 已打卡 ${attendance.todaySessionCount || 0} 次`
+        : "登录后可按位置和时段完成打卡",
     });
-  },
-
-  async toggleTask(event) {
-    const user = this.data.user;
-    if (!user) return;
-    try {
-      await store.toggleTaskCompletion(event.currentTarget.dataset.id, user.id);
-      await this.onShow();
-    } catch (error) {
-      wx.showToast({ title: error.message, icon: "none" });
+    if (user && user.avatarUrl) {
+      const avatarDisplayUrl = await store.resolveAvatarUrl(user.avatarUrl, user.updatedAt);
+      if (this.data.user && this.data.user.id === user.id) {
+        this.setData({ avatarDisplayUrl });
+      }
     }
   },
 
-  openTaskForm() {
+  openTask(event) {
+    wx.navigateTo({
+      url: "/pages/task-detail/index?id=" + event.currentTarget.dataset.id,
+    });
+  },
+
+  async openTaskForm() {
+    if (!await requireUser()) return;
     wx.navigateTo({ url: "/pages/task-form/index" });
   },
 
-  openCompetition(event) {
+  async openCompetition(event) {
+    if (!await requireUser()) return;
     wx.navigateTo({
       url: "/pages/competition-detail/index?id=" + event.currentTarget.dataset.id,
     });
   },
 
-  openProject(event) {
+  async openProject(event) {
+    if (!await requireUser()) return;
     wx.navigateTo({
       url: "/pages/project-detail/index?id=" + event.currentTarget.dataset.id,
     });
@@ -110,5 +163,50 @@ Page({
 
   openProjects() {
     wx.switchTab({ url: "/pages/projects/index" });
+  },
+
+  async handleAttendance() {
+    const user = await requireUser();
+    if (!user) return;
+    try {
+      if (this.data.attendance && this.data.attendance.active) {
+        const result = await store.clockOut();
+        wx.showToast({
+          title: `已下班，今日 ${formatMinutes(result.todayMinutes)}`,
+          icon: "none",
+        });
+      } else {
+        if (this.data.attendance && this.data.attendance.canClockIn === false) {
+          wx.showToast({ title: "当前不在任何可打卡时段内", icon: "none" });
+          return;
+        }
+        const needsLocation = Boolean(
+          this.data.attendance && this.data.attendance.checkInLocationRequired,
+        );
+        wx.showLoading({ title: needsLocation ? "定位中" : "打卡中" });
+        const location = needsLocation ? await getCurrentLocation() : {};
+        await store.clockIn({
+          latitude: location.latitude,
+          longitude: location.longitude,
+          accuracy: location.accuracy,
+        });
+        wx.showToast({ title: "上班打卡成功", icon: "success" });
+      }
+      await this.onShow();
+    } catch (error) {
+      const message = String(error && error.errMsg || error && error.message || "打卡失败");
+      wx.showToast({
+        title: /auth deny|authorize|permission|位置权限/i.test(message)
+          ? "请授权当前位置后再打卡"
+          : message,
+        icon: "none",
+      });
+    } finally {
+      wx.hideLoading();
+    }
+  },
+
+  openLogin() {
+    wx.navigateTo({ url: "/pages/login/index" });
   },
 });

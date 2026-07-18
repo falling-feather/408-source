@@ -1,0 +1,47 @@
+<view class="page page-compact" wx:if="{{user}}">
+  <view class="groups-hero app-hero">
+    <view class="groups-hero-heading">
+      <view>
+        <text class="page-heading">小组</text>
+        <text class="page-description">在小组内协作分工，组长可管理本组任务</text>
+      </view>
+      <button wx:if="{{isAdmin}}" class="btn btn-primary btn-small hero-action" bindtap="createGroup">新建小组</button>
+    </view>
+  </view>
+
+  <view wx:if="{{currentGroup}}" class="section current-group-section">
+    <view class="section-header">
+      <text class="section-title">我的小组</text>
+      <text wx:if="{{currentGroup.leaderId === user.id}}" class="status-primary">我是组长</text>
+    </view>
+    <button class="group-summary" data-id="{{currentGroup.id}}" bindtap="openGroup">
+      <view class="group-summary-main">
+        <text class="group-name">{{currentGroup.name}}</text>
+        <text class="group-meta">组长：{{currentGroup.leaderName}} · {{currentGroup.memberCount}} 人</text>
+      </view>
+      <text class="chevron">›</text>
+    </button>
+  </view>
+  <view wx:else class="notice">你暂未加入小组。可从下方选择小组提交申请，或联系管理员直接调配。</view>
+
+  <view class="section group-list-section">
+    <view class="section-header">
+      <text class="section-title">全部小组</text>
+      <text wx:if="{{isAdmin && pendingApplicationCount}}" class="status-warning">{{pendingApplicationCount}} 项待审核</text>
+    </view>
+    <view wx:if="{{groups.length}}" class="group-list">
+      <view wx:for="{{groups}}" wx:key="id" class="group-row">
+        <button class="group-row-main" data-id="{{item.id}}" bindtap="openGroup">
+          <text class="group-name">{{item.name}}</text>
+          <text class="group-meta">组长：{{item.leaderName}} · {{item.memberCount}} 人</text>
+          <text wx:if="{{item.description}}" class="group-description">{{item.description}}</text>
+        </button>
+        <button wx:if="{{item.canApply}}" class="btn btn-secondary btn-small group-apply" data-id="{{item.id}}" bindtap="applyToGroup">申请加入</button>
+        <text wx:elif="{{item.isCurrent}}" class="status-success group-state">已加入</text>
+        <text wx:elif="{{item.applicationStatusText}}" class="status-muted group-state">{{item.applicationStatusText}}</text>
+        <button wx:elif="{{isAdmin}}" class="btn btn-secondary btn-small group-apply group-manage-button" data-id="{{item.id}}" bindtap="openGroup">管理</button>
+      </view>
+    </view>
+    <view wx:else class="empty-state">暂无小组，管理员可先创建一个小组。</view>
+  </view>
+</view>

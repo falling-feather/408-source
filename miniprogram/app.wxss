@@ -1,7 +1,7 @@
 page {
   min-height: 100%;
-  background: #f4f6fa;
-  color: #101828;
+  background: #f7fbff;
+  color: #17243a;
   font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Segoe UI", sans-serif;
   font-size: 28rpx;
   -webkit-font-smoothing: antialiased;
@@ -34,7 +34,7 @@ button::after {
 .page {
   min-height: 100vh;
   padding: 24rpx 24rpx calc(env(safe-area-inset-bottom) + 40rpx);
-  background: #f4f6fa;
+  background: #f7fbff;
 }
 
 .page-compact {
@@ -44,10 +44,10 @@ button::after {
 .section {
   margin-bottom: 20rpx;
   padding: 28rpx;
-  border: 2rpx solid rgba(228, 231, 236, 0.9);
-  border-radius: 24rpx;
+  border: 2rpx solid #e3edf7;
+  border-radius: 22rpx;
   background: #ffffff;
-  box-shadow: 0 6rpx 20rpx rgba(16, 24, 40, 0.035);
+  box-shadow: 0 4rpx 16rpx rgba(50, 104, 170, 0.035);
 }
 
 .section:last-child {
@@ -58,50 +58,66 @@ button::after {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 20rpx;
+  flex-wrap: wrap;
+  column-gap: 20rpx;
+  row-gap: 10rpx;
   margin-bottom: 18rpx;
 }
 
 .section-title {
-  font-size: 31rpx;
-  font-weight: 650;
+  color: #17243a;
+  font-size: 32rpx;
+  font-weight: 700;
   line-height: 44rpx;
 }
 
 .section-link {
+  width: auto;
+  min-width: 0;
+  max-width: 100%;
+  margin: 0;
   min-height: 48rpx;
   padding: 6rpx 0;
-  color: #2563eb;
+  flex: 0 0 auto;
+  color: #3979e8;
   font-size: 24rpx;
   font-weight: 500;
   line-height: 36rpx;
+  white-space: nowrap;
 }
 
 .page-heading {
   margin-bottom: 8rpx;
   font-size: 42rpx;
-  font-weight: 700;
+  color: #17243a;
+  font-weight: 720;
   line-height: 56rpx;
 }
 
 .page-description {
-  color: #667085;
+  color: #718096;
   font-size: 25rpx;
   line-height: 38rpx;
 }
 
 .list {
   overflow: hidden;
-  border-top: 2rpx solid #e4e7ec;
+  border-top: 2rpx solid #e5eef7;
 }
 
 .list-row {
   display: flex;
   align-items: center;
   width: 100%;
+  min-width: 100%;
+  max-width: 100%;
+  margin-right: 0 !important;
+  margin-left: 0 !important;
+  gap: 16rpx;
   min-height: 104rpx;
   padding: 20rpx 0;
-  border-bottom: 2rpx solid #e4e7ec;
+  justify-content: flex-start;
+  border-bottom: 2rpx solid #e5eef7;
   text-align: left;
 }
 
@@ -116,7 +132,7 @@ button::after {
 
 .list-title {
   display: block;
-  color: #101828;
+  color: #17243a;
   font-size: 28rpx;
   font-weight: 550;
   line-height: 40rpx;
@@ -125,14 +141,14 @@ button::after {
 .list-meta {
   display: block;
   margin-top: 5rpx;
-  color: #667085;
+  color: #718096;
   font-size: 23rpx;
   line-height: 34rpx;
 }
 
 .chevron {
   margin-left: 16rpx;
-  color: #98a2b3;
+  color: #91a1b5;
   font-size: 34rpx;
   font-weight: 300;
 }
@@ -142,10 +158,10 @@ button::after {
   align-items: center;
   min-height: 38rpx;
   padding: 3rpx 12rpx;
-  border: 2rpx solid #84adff;
-  border-radius: 8rpx;
-  background: #ffffff;
-  color: #175cd3;
+  border: 2rpx solid #b9d7ff;
+  border-radius: 999rpx;
+  background: #edf6ff;
+  color: #2868ce;
   font-size: 21rpx;
   font-weight: 600;
   line-height: 28rpx;
@@ -170,13 +186,13 @@ button::after {
 }
 
 .badge-muted {
-  border-color: #e4e7ec;
-  background: #f2f4f7;
-  color: #667085;
+  border-color: #dfe8f2;
+  background: #f5f8fc;
+  color: #718096;
 }
 
 .status-primary {
-  color: #2563eb;
+  color: #3979e8;
 }
 
 .status-success {
@@ -192,16 +208,18 @@ button::after {
 }
 
 .status-muted {
-  color: #98a2b3;
+  color: #91a1b5;
 }
 
 .button-row {
   display: flex;
+  flex-wrap: wrap;
   gap: 18rpx;
 }
 
 .button-row .btn {
-  flex: 1;
+  min-width: 184rpx;
+  flex: 1 1 184rpx;
 }
 
 .btn {
@@ -211,10 +229,12 @@ button::after {
   min-height: 88rpx;
   padding: 18rpx 28rpx;
   border: 2rpx solid transparent;
-  border-radius: 14rpx;
+  border-radius: 16rpx;
   font-size: 27rpx;
   font-weight: 600;
   line-height: 40rpx;
+  white-space: normal;
+  word-break: break-word;
   transition: opacity 160ms ease;
 }
 
@@ -223,9 +243,9 @@ button::after {
 }
 
 .btn-primary {
-  background: #2563eb;
+  background: #4a83f3;
   color: #ffffff;
-  box-shadow: 0 8rpx 18rpx rgba(37, 99, 235, 0.16);
+  box-shadow: 0 6rpx 14rpx rgba(74, 131, 243, 0.14);
 }
 
 .btn-success {
@@ -234,9 +254,9 @@ button::after {
 }
 
 .btn-secondary {
-  border-color: #d0d5dd;
+  border-color: #cddff2;
   background: #ffffff;
-  color: #344054;
+  color: #28415f;
 }
 
 .btn-danger {
@@ -247,10 +267,16 @@ button::after {
 
 .btn-small {
   display: inline-flex;
+  width: auto;
+  min-width: 0;
+  max-width: 100%;
   min-height: 64rpx;
   padding: 10rpx 20rpx;
-  border-radius: 12rpx;
+  flex: 0 0 auto;
+  border-radius: 999rpx;
   font-size: 23rpx;
+  white-space: nowrap;
+  word-break: keep-all;
 }
 
 .field-group {
@@ -260,7 +286,7 @@ button::after {
 .field-label {
   display: block;
   margin-bottom: 10rpx;
-  color: #344054;
+  color: #28415f;
   font-size: 24rpx;
   font-weight: 600;
   line-height: 36rpx;
@@ -270,10 +296,10 @@ button::after {
 .field-picker,
 .textarea {
   width: 100%;
-  border: 2rpx solid #d0d5dd;
-  border-radius: 14rpx;
+  border: 2rpx solid #cddff2;
+  border-radius: 16rpx;
   background: #ffffff;
-  color: #101828;
+  color: #17243a;
   font-size: 27rpx;
   box-shadow: inset 0 1rpx 0 rgba(16, 24, 40, 0.02);
 }
@@ -292,7 +318,7 @@ button::after {
 }
 
 .field-placeholder {
-  color: #98a2b3;
+  color: #91a1b5;
 }
 
 .form-actions {
@@ -301,7 +327,7 @@ button::after {
 
 .empty-state {
   padding: 72rpx 24rpx;
-  color: #98a2b3;
+  color: #91a1b5;
   font-size: 24rpx;
   line-height: 38rpx;
   text-align: center;
@@ -320,9 +346,9 @@ button::after {
   width: 80rpx;
   height: 80rpx;
   flex: 0 0 auto;
-  border: 2rpx solid rgba(255, 255, 255, 0.5);
+  border: 2rpx solid #d8e9fb;
   border-radius: 50%;
-  background: #2563eb;
+  background: #4a83f3;
   color: #ffffff;
   font-size: 31rpx;
   font-weight: 650;
@@ -337,7 +363,8 @@ button::after {
   display: block;
   overflow: hidden;
   font-size: 33rpx;
-  font-weight: 650;
+  color: #17243a;
+  font-weight: 700;
   line-height: 44rpx;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -346,13 +373,13 @@ button::after {
 .identity-role {
   display: block;
   margin-top: 2rpx;
-  color: #667085;
+  color: #718096;
   font-size: 23rpx;
   line-height: 34rpx;
 }
 
 .points-value {
-  color: #2563eb;
+  color: #3979e8;
   font-size: 38rpx;
   font-weight: 700;
   line-height: 50rpx;
@@ -360,19 +387,24 @@ button::after {
 
 .points-unit {
   margin-left: 3rpx;
-  color: #2563eb;
+  color: #3979e8;
   font-size: 23rpx;
 }
 
 .meta-grid {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
+  display: flex;
+  flex-wrap: wrap;
   gap: 18rpx 24rpx;
+}
+
+.meta-grid > view {
+  min-width: 200rpx;
+  flex: 1 1 200rpx;
 }
 
 .meta-label {
   display: block;
-  color: #667085;
+  color: #718096;
   font-size: 22rpx;
   line-height: 32rpx;
 }
@@ -380,7 +412,7 @@ button::after {
 .meta-value {
   display: block;
   margin-top: 5rpx;
-  color: #101828;
+  color: #17243a;
   font-size: 26rpx;
   font-weight: 550;
   line-height: 38rpx;
@@ -388,10 +420,10 @@ button::after {
 
 .notice {
   padding: 20rpx 22rpx;
-  border-left: 6rpx solid #2563eb;
-  border-radius: 10rpx;
-  background: #eff4ff;
-  color: #344054;
+  border-left: 6rpx solid #4a83f3;
+  border-radius: 12rpx;
+  background: #edf6ff;
+  color: #28415f;
   font-size: 24rpx;
   line-height: 38rpx;
 }
@@ -402,16 +434,17 @@ button::after {
 }
 
 .divider-text {
-  color: #98a2b3;
+  color: #91a1b5;
   font-size: 22rpx;
 }
 
 .app-hero {
-  margin: -24rpx -24rpx 20rpx;
-  padding: 28rpx 28rpx 34rpx;
-  border-radius: 0 0 28rpx 28rpx;
-  background: #0b1533;
-  color: #ffffff;
+  margin: 0 0 20rpx;
+  padding: 24rpx 4rpx 20rpx;
+  border-bottom: 2rpx solid #e3edf7;
+  border-radius: 0;
+  background: transparent;
+  color: #17243a;
 }
 
 .page-compact .app-hero {
@@ -421,17 +454,47 @@ button::after {
 .app-hero .identity-role,
 .app-hero .score-label,
 .app-hero .page-description {
-  color: #b9c0d0;
+  color: #718096;
 }
 
 .app-hero .points-value,
 .app-hero .points-unit {
-  color: #ffffff;
+  color: #3979e8;
 }
 
 .form-sheet {
   padding: 28rpx;
-  border: 2rpx solid #e4e7ec;
-  border-radius: 24rpx;
+  border: 2rpx solid #e3edf7;
+  border-radius: 22rpx;
   background: #ffffff;
+}
+
+@media (max-width: 360px) {
+  .page {
+    padding-right: 18rpx;
+    padding-left: 18rpx;
+  }
+
+  .section {
+    padding: 24rpx 22rpx;
+    border-radius: 20rpx;
+  }
+
+  .section-header {
+    column-gap: 14rpx;
+  }
+
+  .btn {
+    padding-right: 22rpx;
+    padding-left: 22rpx;
+  }
+
+  .btn-small {
+    padding-right: 16rpx;
+    padding-left: 16rpx;
+  }
+
+  .identity-row {
+    gap: 14rpx;
+  }
 }

@@ -22,7 +22,7 @@
           <text class="list-meta">{{item.detail}}</text>
           <text class="list-meta">{{item.timeText}}</text>
         </view>
-        <text class="detail-points">+{{item.amount}}</text>
+        <text class="detail-points detail-points-{{item.amountTone}}">{{item.amountText}}</text>
       </view>
     </view>
     <view wx:else class="empty-state">暂无积分记录</view>

@@ -1,0 +1,405 @@
+.task-hero {
+  padding-bottom: 28rpx;
+}
+
+.task-hero-meta,
+.rule-heading,
+.state-section,
+.review-sheet-header {
+  display: flex;
+  align-items: center;
+}
+
+.task-hero-meta {
+  justify-content: space-between;
+  gap: 18rpx;
+}
+
+.task-status,
+.submission-status {
+  flex: 0 0 auto;
+  font-size: 23rpx;
+  font-weight: 650;
+}
+
+.task-title {
+  display: block;
+  margin-top: 20rpx;
+  color: #17243a;
+  font-size: 42rpx;
+  font-weight: 720;
+  line-height: 56rpx;
+}
+
+.task-deadline {
+  display: block;
+  margin-top: 8rpx;
+  color: #718096;
+  font-size: 24rpx;
+  line-height: 36rpx;
+}
+
+.task-description-section,
+.rule-section,
+.submission-section,
+.manager-section {
+  overflow: hidden;
+}
+
+.task-description {
+  display: block;
+  color: #43536b;
+  font-size: 27rpx;
+  line-height: 46rpx;
+  white-space: pre-wrap;
+}
+
+.rule-heading {
+  gap: 18rpx;
+}
+
+.task-points-badge {
+  flex: 0 0 auto;
+  padding: 8rpx 14rpx;
+  border-radius: 999rpx;
+  background: #e9f2ff;
+  color: #3976e8;
+  font-size: 23rpx;
+  font-weight: 700;
+}
+
+.rule-icon,
+.state-mark,
+.file-mark {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+}
+
+.rule-icon {
+  width: 70rpx;
+  height: 70rpx;
+  border-radius: 20rpx;
+  background: #edf5ff;
+  color: #3979e8;
+  font-size: 25rpx;
+  font-weight: 700;
+}
+
+.rule-description {
+  margin-top: 4rpx;
+}
+
+.requirements-box,
+.auto-time-box {
+  margin-top: 22rpx;
+  padding: 20rpx 22rpx;
+  border-left: 6rpx solid #78a9f8;
+  border-radius: 4rpx 16rpx 16rpx 4rpx;
+  background: #f3f8ff;
+}
+
+.requirements-label,
+.requirements-text,
+.auto-time-label,
+.auto-time-value {
+  display: block;
+}
+
+.requirements-label,
+.auto-time-label {
+  color: #3979e8;
+  font-size: 22rpx;
+  font-weight: 650;
+  line-height: 32rpx;
+}
+
+.requirements-text,
+.auto-time-value {
+  margin-top: 6rpx;
+  color: #43536b;
+  font-size: 25rpx;
+  line-height: 40rpx;
+  white-space: pre-wrap;
+}
+
+.login-section .btn,
+.action-section .btn,
+.submit-button {
+  width: 100%;
+}
+
+.login-copy,
+.action-copy {
+  display: block;
+  margin-bottom: 22rpx;
+  color: #718096;
+  font-size: 25rpx;
+  line-height: 38rpx;
+}
+
+.review-comment {
+  margin-top: 18rpx;
+  white-space: pre-wrap;
+}
+
+.material-list,
+.selected-files,
+.submission-list,
+.review-materials {
+  overflow: hidden;
+  border-top: 2rpx solid #e5eef7;
+}
+
+.material-row,
+.selected-file-row,
+.submission-row {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  min-height: 94rpx;
+  padding: 16rpx 0;
+  gap: 14rpx;
+  border-bottom: 2rpx solid #e5eef7;
+  text-align: left;
+}
+
+.material-row:last-child,
+.selected-file-row:last-child,
+.submission-row:last-child {
+  border-bottom: 0;
+}
+
+.file-mark {
+  width: 54rpx;
+  height: 62rpx;
+  border: 2rpx solid #bed8fb;
+  border-radius: 10rpx;
+  background: #edf5ff;
+  color: #3979e8;
+  font-size: 22rpx;
+  font-weight: 700;
+}
+
+.submission-note,
+.review-note {
+  display: block;
+  margin-top: 18rpx;
+  padding: 18rpx 20rpx;
+  border-radius: 14rpx;
+  background: #f7faff;
+  color: #52637b;
+  font-size: 24rpx;
+  line-height: 38rpx;
+  white-space: pre-wrap;
+}
+
+.state-section {
+  gap: 18rpx;
+}
+
+.state-section-completed {
+  border-color: #c9f0d9;
+  background: #fbfffc;
+}
+
+.state-mark {
+  width: 68rpx;
+  height: 68rpx;
+  border-radius: 50%;
+  font-size: 27rpx;
+  font-weight: 700;
+}
+
+.state-mark-warning {
+  background: #fff4e6;
+  color: #dc6803;
+}
+
+.state-mark-success {
+  background: #ecfdf3;
+  color: #079455;
+}
+
+.file-picker {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  min-height: 106rpx;
+  padding: 18rpx 20rpx;
+  gap: 16rpx;
+  border: 2rpx dashed #a9c7ee;
+  border-radius: 18rpx;
+  background: #f8fbff;
+  text-align: left;
+}
+
+.file-picker-copy {
+  min-width: 0;
+  flex: 1;
+}
+
+.file-picker-title,
+.file-picker-meta {
+  display: block;
+}
+
+.file-picker-title {
+  color: #17243a;
+  font-size: 26rpx;
+  font-weight: 600;
+  line-height: 38rpx;
+}
+
+.file-picker-meta {
+  margin-top: 4rpx;
+  color: #718096;
+  font-size: 21rpx;
+  line-height: 31rpx;
+}
+
+.selected-files {
+  margin-top: 18rpx;
+}
+
+.selected-file-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.remove-file-button,
+.sheet-close {
+  width: auto;
+  min-width: 0;
+  flex: 0 0 auto;
+  color: #d92d20;
+  font-size: 22rpx;
+  line-height: 34rpx;
+}
+
+.note-field {
+  margin-top: 24rpx;
+}
+
+.submit-button {
+  margin-top: 24rpx;
+}
+
+.submission-row {
+  min-height: 112rpx;
+}
+
+.submission-avatar {
+  width: 64rpx;
+  height: 64rpx;
+  font-size: 23rpx;
+}
+
+.submission-row .chevron {
+  margin-left: 0;
+}
+
+.review-mask {
+  position: fixed;
+  z-index: 80;
+  inset: 0;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  padding-top: 120rpx;
+  background: rgba(23, 36, 58, 0.48);
+}
+
+.review-sheet {
+  width: 100%;
+  max-height: 88vh;
+  padding: 14rpx 28rpx calc(env(safe-area-inset-bottom) + 28rpx);
+  overflow-y: auto;
+  border-radius: 30rpx 30rpx 0 0;
+  background: #ffffff;
+}
+
+.sheet-handle {
+  width: 70rpx;
+  height: 8rpx;
+  margin: 0 auto 22rpx;
+  border-radius: 999rpx;
+  background: #dbe5f0;
+}
+
+.review-sheet-header {
+  justify-content: space-between;
+  gap: 20rpx;
+}
+
+.review-sheet-title {
+  display: block;
+  color: #17243a;
+  font-size: 31rpx;
+  font-weight: 700;
+  line-height: 44rpx;
+}
+
+.sheet-close {
+  color: #718096;
+}
+
+.review-materials {
+  margin-top: 24rpx;
+}
+
+.review-form {
+  margin-top: 24rpx;
+}
+
+.review-actions {
+  margin-top: 20rpx;
+}
+
+.review-result {
+  margin-top: 22rpx;
+}
+
+@media (min-width: 600px) {
+  .task-description-section,
+  .rule-section,
+  .login-section,
+  .state-section,
+  .action-section,
+  .submission-section,
+  .manager-section,
+  .page > .section {
+    max-width: 1040rpx;
+    margin-right: auto;
+    margin-left: auto;
+  }
+
+  .review-sheet {
+    max-width: 760rpx;
+    margin-bottom: 24rpx;
+    border-radius: 30rpx;
+  }
+}
+
+@media (max-width: 360px) {
+  .task-title {
+    font-size: 38rpx;
+    line-height: 50rpx;
+  }
+
+  .submission-row {
+    gap: 10rpx;
+  }
+
+  .submission-avatar {
+    width: 56rpx;
+    height: 56rpx;
+    font-size: 21rpx;
+  }
+
+  .submission-status {
+    max-width: 94rpx;
+  }
+}

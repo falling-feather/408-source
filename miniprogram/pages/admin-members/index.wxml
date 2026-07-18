@@ -1,23 +1,28 @@
-<view class="page">
-  <view class="notice">最高管理员身份由代码中的保底规则维护，无法在本页移除。普通管理员可以发布比赛、任务并审核项目材料。</view>
+<view class="page page-compact" wx:if="{{user}}">
+  <view class="members-hero app-hero">
+    <view class="members-hero-line">
+      <view>
+        <text class="page-heading">人员管理</text>
+        <text class="page-description">统一查看成员、身份、积分与所属小组</text>
+      </view>
+      <button class="btn btn-primary btn-small" bindtap="openGroups">小组管理</button>
+    </view>
+  </view>
+
+  <view class="notice">所有管理员均可调配成员至小组；仅最高管理员可任命或移除普通管理员。最高管理员身份由微信绑定与保底规则维护，无法移除。</view>
 
   <view class="member-list section">
+    <view class="section-header"><text class="section-title">成员名单</text><text class="divider-text">{{members.length}} 人</text></view>
     <view wx:for="{{members}}" wx:key="id" class="member-row">
       <view class="avatar member-avatar">{{item.avatarText}}</view>
-      <view class="list-main">
-        <text class="list-title">{{item.nickname}}</text>
-        <text class="list-meta">{{item.roleText}} · {{item.points}}分</text>
+      <view class="member-identity">
+        <text class="member-name">{{item.nickname}}</text>
+        <text class="member-group">当前小组：{{item.groupName}}</text>
       </view>
-      <button
-        wx:if="{{item.canEdit}}"
-        class="btn btn-secondary btn-small role-button"
-        data-id="{{item.id}}"
-        data-role="{{item.nextRole}}"
-        bindtap="changeRole"
-      >
-        {{item.actionText}}
-      </button>
-      <text wx:else class="status-primary fixed-role">保底身份</text>
+      <view class="member-actions">
+        <button class="btn btn-secondary btn-small" data-id="{{item.id}}" bindtap="assignGroup">调配小组</button>
+        <button wx:if="{{item.canEditRole}}" class="btn btn-secondary btn-small" data-id="{{item.id}}" data-role="{{item.nextRole}}" bindtap="changeRole">{{item.actionText}}</button>
+      </view>
     </view>
   </view>
 </view>

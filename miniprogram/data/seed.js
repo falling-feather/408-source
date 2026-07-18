@@ -1,6 +1,6 @@
 const { SUPER_ADMIN_NICKNAME, ROLES } = require("../config/auth");
 
-const SCHEMA_VERSION = 3;
+const SCHEMA_VERSION = 6;
 
 function createInitialState() {
   return {
@@ -29,6 +29,8 @@ function createInitialState() {
         joinedAt: "2026-07-11T00:00:00.000Z",
       },
     ],
+    groups: [],
+    groupApplications: [],
     competitions: [
       {
         id: "competition-math-2026",

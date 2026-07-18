@@ -1,29 +1,35 @@
 {
   "pages": [
-    "pages/login/index",
     "pages/index/index",
     "pages/competitions/index",
     "pages/projects/index",
     "pages/leaderboard/index",
     "pages/profile/index",
+    "pages/login/index",
     "pages/competition-detail/index",
     "pages/competition-form/index",
     "pages/project-detail/index",
     "pages/stage-detail/index",
+    "pages/task-detail/index",
     "pages/task-form/index",
     "pages/admin-members/index",
-    "pages/points-detail/index"
+    "pages/points-admin/index",
+    "pages/points-detail/index",
+    "pages/groups/index",
+    "pages/group-detail/index",
+    "pages/group-form/index",
+    "pages/attendance-rules/index"
   ],
   "window": {
-    "backgroundColor": "#F4F6FA",
+    "backgroundColor": "#F7FBFF",
     "backgroundTextStyle": "dark",
-    "navigationBarBackgroundColor": "#0B1533",
+    "navigationBarBackgroundColor": "#FFFFFF",
     "navigationBarTitleText": "实验室协作",
-    "navigationBarTextStyle": "white"
+    "navigationBarTextStyle": "black"
   },
   "tabBar": {
-    "color": "#667085",
-    "selectedColor": "#2563EB",
+    "color": "#718096",
+    "selectedColor": "#4A83F3",
     "backgroundColor": "#FFFFFF",
     "borderStyle": "white",
     "list": [
@@ -60,6 +66,14 @@
     ]
   },
   "sitemapLocation": "sitemap.json",
+  "permission": {
+    "scope.userLocation": {
+      "desc": "用于主动位置打卡和范围核验"
+    }
+  },
+  "requiredPrivateInfos": [
+    "getLocation"
+  ],
   "style": "v2",
   "lazyCodeLoading": "requiredComponents"
 }

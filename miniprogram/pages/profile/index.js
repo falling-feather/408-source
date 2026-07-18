@@ -1,30 +1,80 @@
 const store = require("../../services/backend");
-const { requireUser } = require("../../utils/auth");
+const { getViewer, requireUser } = require("../../utils/auth");
 const { roleLabel } = require("../../utils/presenters");
 const { ROLES, isAdminRole } = require("../../config/auth");
+const appMeta = require("../../config/app-meta");
+
+function formatRuntime(startAt) {
+  const elapsedSeconds = Math.max(0, Math.floor((Date.now() - startAt) / 1000));
+  const days = Math.floor(elapsedSeconds / 86400);
+  const hours = Math.floor((elapsedSeconds % 86400) / 3600);
+  const minutes = Math.floor((elapsedSeconds % 3600) / 60);
+  const seconds = elapsedSeconds % 60;
+  return `${days}天${hours}时${minutes}分${seconds}秒`;
+}
 
 Page({
   data: {
     user: null,
     avatarText: "",
+    avatarDisplayUrl: "",
+    draftAvatarDisplayUrl: "",
+    avatarTempPath: "",
+    draftNickname: "",
+    showProfileEditor: false,
+    savingProfile: false,
     roleText: "",
     isAdmin: false,
+    isGroupLeader: false,
     isSuperAdmin: false,
     projectCount: 0,
     completedProjectCount: 0,
     authStatusText: "",
     authStatusTone: "muted",
+    appVersion: appMeta.version,
+    runtimeText: formatRuntime(new Date(appMeta.runningSince).getTime()),
   },
 
   async onShow() {
-    const user = await requireUser();
-    if (!user) return;
+    this.startRuntimeClock();
+    const user = await getViewer();
+    if (user) await this.renderProfile(user);
+    else this.setData({ user: null });
+  },
+
+  onHide() {
+    this.stopRuntimeClock();
+  },
+
+  onUnload() {
+    this.stopRuntimeClock();
+  },
+
+  startRuntimeClock() {
+    this.stopRuntimeClock();
+    const startAt = new Date(appMeta.runningSince).getTime();
+    const refresh = () => this.setData({ runtimeText: formatRuntime(startAt) });
+    refresh();
+    this.runtimeTimer = setInterval(refresh, 1000);
+  },
+
+  stopRuntimeClock() {
+    if (!this.runtimeTimer) return;
+    clearInterval(this.runtimeTimer);
+    this.runtimeTimer = null;
+  },
+
+  async renderProfile(user) {
     const projects = store.listProjectsForUser(user.id);
     this.setData({
       user,
       avatarText: user.nickname.slice(0, 1),
+      avatarDisplayUrl: this.data.avatarTempPath || "",
+      avatarTempPath: "",
+      draftNickname: user.nickname,
       roleText: roleLabel(user.role),
       isAdmin: isAdminRole(user.role),
+      isGroupLeader: Boolean(user.isGroupLeader),
       isSuperAdmin: user.role === ROLES.SUPER_ADMIN,
       projectCount: projects.length,
       completedProjectCount: projects.filter((project) => project.status === "completed").length,
@@ -35,9 +85,77 @@ Page({
       authStatusTone:
         user.authSource === "wechat_cloud" ? "success" : "warning",
     });
+    if (user.avatarUrl && !this.data.avatarTempPath) {
+      const avatarDisplayUrl = await store.resolveAvatarUrl(user.avatarUrl, user.updatedAt);
+      if (this.data.user && this.data.user.id === user.id && !this.data.avatarTempPath) {
+        this.setData({ avatarDisplayUrl });
+      }
+    }
   },
 
-  openPoints() {
+  onNicknameInput(event) {
+    this.setData({ draftNickname: event.detail.value });
+  },
+
+  openProfileEditor() {
+    if (!this.data.user) return;
+    this.setData({
+      showProfileEditor: true,
+      draftNickname: this.data.user.nickname,
+      draftAvatarDisplayUrl: this.data.avatarDisplayUrl,
+      avatarTempPath: "",
+    });
+  },
+
+  closeProfileEditor() {
+    if (this.data.savingProfile) return;
+    this.setData({
+      showProfileEditor: false,
+      draftNickname: this.data.user ? this.data.user.nickname : "",
+      draftAvatarDisplayUrl: "",
+      avatarTempPath: "",
+    });
+  },
+
+  noop() {},
+
+  onChooseAvatar(event) {
+    const avatarTempPath = String(event.detail && event.detail.avatarUrl || "");
+    if (!avatarTempPath) return;
+    this.setData({ avatarTempPath, draftAvatarDisplayUrl: avatarTempPath });
+  },
+
+  async saveProfile() {
+    const currentUser = await requireUser();
+    if (this.data.savingProfile || !currentUser) return;
+    const nickname = String(this.data.draftNickname || "").trim();
+    if (!nickname) {
+      wx.showToast({ title: "请输入昵称", icon: "none" });
+      return;
+    }
+    this.setData({ savingProfile: true });
+    try {
+      let avatarUrl = this.data.user.avatarUrl || "";
+      if (this.data.avatarTempPath) {
+        const uploaded = await store.uploadAvatar(this.data.avatarTempPath);
+        avatarUrl = uploaded.fileId;
+      }
+      const user = await store.updateProfile({ nickname, avatarUrl });
+      await this.renderProfile(user);
+      this.setData({
+        showProfileEditor: false,
+        draftAvatarDisplayUrl: "",
+      });
+      wx.showToast({ title: "资料已保存", icon: "success" });
+    } catch (error) {
+      wx.showToast({ title: error.message || "资料保存失败", icon: "none" });
+    } finally {
+      this.setData({ savingProfile: false });
+    }
+  },
+
+  async openPoints() {
+    if (!await requireUser()) return;
     wx.navigateTo({
       url: "/pages/points-detail/index?userId=" + this.data.user.id,
     });
@@ -47,16 +165,29 @@ Page({
     wx.switchTab({ url: "/pages/projects/index" });
   },
 
-  openCompetitionForm() {
+  async openCompetitionForm() {
+    if (!await requireUser()) return;
     wx.navigateTo({ url: "/pages/competition-form/index" });
   },
 
-  openTaskForm() {
+  async openTaskForm() {
+    if (!await requireUser()) return;
     wx.navigateTo({ url: "/pages/task-form/index" });
   },
 
-  openMemberAdmin() {
+  async openMemberAdmin() {
+    if (!await requireUser()) return;
     wx.navigateTo({ url: "/pages/admin-members/index" });
+  },
+
+  async openPointsAdmin() {
+    if (!await requireUser()) return;
+    wx.navigateTo({ url: "/pages/points-admin/index" });
+  },
+
+  async openGroups() {
+    if (!await requireUser()) return;
+    wx.navigateTo({ url: "/pages/groups/index" });
   },
 
   logout() {
@@ -69,5 +200,14 @@ Page({
         wx.reLaunch({ url: "/pages/login/index" });
       },
     });
+  },
+
+  async openAttendanceRules() {
+    if (!await requireUser()) return;
+    wx.navigateTo({ url: "/pages/attendance-rules/index" });
+  },
+
+  goLogin() {
+    wx.navigateTo({ url: "/pages/login/index" });
   },
 });

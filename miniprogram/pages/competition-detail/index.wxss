@@ -1,18 +1,18 @@
 .competition-header {
-  padding-top: 24rpx;
+  padding-top: 18rpx;
 }
 
 .competition-header .competition-description,
 .competition-header .meta-label {
-  color: #b9c0d0;
+  color: #718096;
 }
 
 .competition-header .meta-value {
-  color: #ffffff;
+  color: #17243a;
 }
 
 .competition-header .section-link {
-  color: #84adff;
+  color: #3979e8;
 }
 
 .header-line,
@@ -20,21 +20,35 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
+  flex-wrap: wrap;
   gap: 20rpx;
+}
+
+.competition-admin-actions {
+  display: flex;
+  flex: 0 1 auto;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 12rpx;
+}
+
+.danger-link {
+  color: #d92d20 !important;
 }
 
 .competition-title {
   display: block;
   margin-top: 24rpx;
   font-size: 40rpx;
-  font-weight: 700;
+  color: #17243a;
+  font-weight: 720;
   line-height: 56rpx;
 }
 
 .competition-description {
   display: block;
   margin-top: 12rpx;
-  color: #667085;
+  color: #718096;
   font-size: 26rpx;
   line-height: 40rpx;
 }
@@ -51,12 +65,12 @@
 
 .team-code-input {
   min-width: 0;
-  flex: 1;
+  flex: 1 1 280rpx;
 }
 
 .join-button {
-  width: 190rpx;
-  flex: 0 0 auto;
+  min-width: 160rpx;
+  flex: 1 1 160rpx;
 }
 
 .participant-avatar {
@@ -67,8 +81,8 @@
   height: 64rpx;
   margin-right: 18rpx;
   border-radius: 50%;
-  background: #f2f4f7;
-  color: #667085;
+  background: #edf6ff;
+  color: #3979e8;
   font-size: 25rpx;
   font-weight: 600;
 }
@@ -76,8 +90,10 @@
 .stage-row {
   display: flex;
   align-items: center;
+  flex-wrap: wrap;
+  gap: 10rpx 0;
   min-height: 108rpx;
-  border-bottom: 2rpx solid #e4e7ec;
+  border-bottom: 2rpx solid #e5eef7;
 }
 
 .stage-index {
@@ -87,9 +103,10 @@
   width: 44rpx;
   height: 44rpx;
   margin-right: 20rpx;
-  border: 2rpx solid #d0d5dd;
+  border: 2rpx solid #b9d7ff;
   border-radius: 50%;
-  color: #667085;
+  background: #edf6ff;
+  color: #3979e8;
   font-size: 22rpx;
 }
 
@@ -105,17 +122,135 @@
 
 .stage-name {
   font-size: 28rpx;
-  font-weight: 500;
+  color: #17243a;
+  font-weight: 600;
   line-height: 40rpx;
 }
 
 .stage-weight {
   margin-top: 4rpx;
-  color: #667085;
+  color: #718096;
   font-size: 23rpx;
 }
 
 .stage-status {
   margin-left: 16rpx;
+  flex: 0 0 auto;
   font-size: 24rpx;
+}
+
+.delete-dialog-mask {
+  position: fixed;
+  z-index: 20;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  padding: 32rpx;
+  background: rgba(16, 24, 40, 0.52);
+}
+
+.delete-dialog {
+  width: 100%;
+  box-sizing: border-box;
+  max-height: 82vh;
+  overflow-y: auto;
+  padding: 32rpx;
+  border-radius: 28rpx;
+  background: #ffffff;
+}
+
+.delete-dialog-title,
+.delete-dialog-copy {
+  display: block;
+}
+
+.delete-dialog-title {
+  color: #17243a;
+  font-size: 34rpx;
+  font-weight: 700;
+}
+
+.delete-dialog-copy {
+  margin-top: 16rpx;
+  color: #475467;
+  font-size: 26rpx;
+  line-height: 40rpx;
+}
+
+.delete-impact-link {
+  margin: 20rpx 0 0;
+  padding: 0;
+  background: transparent;
+  color: #3979e8;
+  font-size: 25rpx;
+  line-height: 38rpx;
+  text-align: left;
+}
+
+.delete-impact-link::after {
+  border: 0;
+}
+
+.delete-impact-list {
+  margin-top: 16rpx;
+  padding: 8rpx 18rpx;
+  border-radius: 14rpx;
+  background: #fef3f2;
+}
+
+.delete-impact-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 20rpx;
+  padding: 12rpx 0;
+  border-bottom: 2rpx solid #fecdca;
+  color: #7a271a;
+  font-size: 24rpx;
+}
+
+.delete-impact-row:last-child {
+  border-bottom: 0;
+}
+
+.delete-impact-empty {
+  display: block;
+  padding: 12rpx 0;
+  color: #718096;
+  font-size: 24rpx;
+}
+
+.delete-dialog-actions {
+  display: flex;
+  gap: 18rpx;
+  margin-top: 28rpx;
+}
+
+.delete-dialog-actions .btn {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+}
+
+@media (max-width: 360px) {
+  .competition-admin-actions {
+    width: 100%;
+    justify-content: flex-start;
+  }
+
+  .team-code-row {
+    align-items: stretch;
+  }
+
+  .join-button {
+    min-width: 132rpx;
+    flex-grow: 0;
+  }
+
+  .stage-status {
+    margin-left: 64rpx;
+  }
 }

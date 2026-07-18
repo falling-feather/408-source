@@ -114,24 +114,38 @@ Page({
     wx.setNavigationBarTitle({ title: stage.name });
   },
 
-  chooseFile() {
+  async chooseFile() {
+    if (!await requireUser()) return;
     wx.chooseMessageFile({
       count: 1,
-      type: "file",
+      type: "all",
       success: (result) => {
-        const file = result.tempFiles[0];
+        const file = result && result.tempFiles && result.tempFiles[0];
+        const path = file && (file.path || file.tempFilePath || file.tempFileURL);
+        const size = Number(file && (file.size || file.fileSize) || 0);
+        if (!file || !path) {
+          wx.showToast({ title: "未取得可上传的文件，请重新选择", icon: "none" });
+          return;
+        }
+        if (size > 20 * 1024 * 1024) {
+          wx.showToast({ title: "材料大小不能超过20MB", icon: "none" });
+          return;
+        }
         this.setData({
           selectedFile: {
-            name: file.name,
-            size: file.size,
-            path: file.path,
-            sizeText: formatFileSize(file.size),
+            name: file.name || file.originalFileName || "材料文件",
+            size,
+            path,
+            sizeText: formatFileSize(size),
           },
         });
       },
       fail: (error) => {
         if (error && String(error.errMsg || "").includes("cancel")) return;
-        wx.showToast({ title: "未能选择文件", icon: "none" });
+        wx.showToast({
+          title: "未能选择文件，请检查微信文件访问权限",
+          icon: "none",
+        });
       },
     });
   },
@@ -146,6 +160,8 @@ Page({
 
   async submitMaterial() {
     if (this.data.submitting) return;
+    const user = await requireUser();
+    if (!user) return;
     const file = this.data.selectedFile || {};
     this.setData({ submitting: true });
     wx.showLoading({ title: file.path && !file.fileId ? "上传材料中" : "提交中" });
@@ -162,7 +178,7 @@ Page({
       await store.submitStage(
         this.data.projectId,
         this.data.stageId,
-        this.data.user.id,
+        user.id,
         {
           fileName: uploaded.fileName || file.name || "",
           fileSize: Number(uploaded.fileSize || file.size || 0),
@@ -184,6 +200,7 @@ Page({
   },
 
   async openMaterial() {
+    if (!await requireUser()) return;
     const material = this.data.stageState && this.data.stageState.material;
     if (!material || (!material.fileId && !material.tempFilePath)) {
       wx.showToast({ title: "当前只有文字说明", icon: "none" });
@@ -230,12 +247,14 @@ Page({
 
   async review(action) {
     if (this.data.reviewing) return;
+    const user = await requireUser();
+    if (!user) return;
     this.setData({ reviewing: true });
     try {
       await store.reviewStage(
         this.data.projectId,
         this.data.stageId,
-        this.data.user.id,
+        user.id,
         action,
         this.data.reviewComment,
       );

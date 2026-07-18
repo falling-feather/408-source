@@ -1,0 +1,16 @@
+<view class="page">
+  <view class="form-sheet">
+    <view class="field-group first-field">
+      <text class="field-label">小组名称</text>
+      <input class="field" value="{{name}}" maxlength="40" placeholder="例如：算法与建模组" data-field="name" bindinput="onInput" />
+    </view>
+    <view class="field-group">
+      <text class="field-label">小组说明</text>
+      <textarea class="textarea" value="{{description}}" maxlength="500" placeholder="填写研究方向、协作范围或分工说明" data-field="description" bindinput="onInput" />
+    </view>
+  </view>
+  <view class="notice group-form-notice">创建后可在小组详情中调配成员、指定小组长并处理入组申请。</view>
+  <view class="form-actions">
+    <button class="btn btn-primary" bindtap="saveGroup">{{isEditing ? '保存小组' : '创建小组'}}</button>
+  </view>
+</view>

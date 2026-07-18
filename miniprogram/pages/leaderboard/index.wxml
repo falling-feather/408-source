@@ -1,10 +1,29 @@
 <view class="page">
   <view class="leaderboard-heading app-hero">
     <text class="page-heading">实验室排行榜</text>
-    <text class="page-description">积分来自已审核通过的比赛项目节点</text>
+    <text class="page-description">{{description}}</text>
   </view>
 
-  <view class="leaderboard-list section">
+  <view class="rank-tabs section">
+    <button class="rank-tab {{mode === 'points' ? 'rank-tab-active' : ''}}" data-mode="points" bindtap="selectMode">积分榜</button>
+    <button class="rank-tab {{mode === 'attendance' ? 'rank-tab-active' : ''}}" data-mode="attendance" bindtap="selectMode">打卡榜</button>
+    <button class="rank-tab {{mode === 'group' ? 'rank-tab-active' : ''}}" data-mode="group" bindtap="selectMode">小组模式</button>
+  </view>
+
+  <view wx:if="{{mode === 'group'}}" class="group-rank-controls section">
+    <view class="group-rank-title-row">
+      <text class="group-rank-title">{{selectedGroupName}}</text>
+      <picker wx:if="{{isAdmin && groups.length}}" range="{{groups}}" range-key="name" bindchange="onGroupChange">
+        <view class="group-picker">切换小组</view>
+      </picker>
+    </view>
+    <view class="metric-switch">
+      <button class="metric-button {{groupMetric === 'points' ? 'metric-button-active' : ''}}" data-metric="points" bindtap="selectGroupMetric">小组积分</button>
+      <button class="metric-button {{groupMetric === 'attendance' ? 'metric-button-active' : ''}}" data-metric="attendance" bindtap="selectGroupMetric">小组打卡</button>
+    </view>
+  </view>
+
+  <view wx:if="{{leaderboard.length}}" class="leaderboard-list section">
     <view
       wx:for="{{leaderboard}}"
       wx:key="id"
@@ -15,7 +34,8 @@
       bindtap="openDetails"
     >
       <view class="rank rank-{{item.rank}}">{{item.rank}}</view>
-      <view class="avatar leader-avatar">{{item.avatarText}}</view>
+      <view wx:if="{{item.avatarDisplayUrl}}" class="avatar leader-avatar leader-avatar-image-wrap"><image class="leader-avatar-image" src="{{item.avatarDisplayUrl}}" mode="aspectFill" /></view>
+      <view wx:else class="avatar leader-avatar">{{item.avatarText}}</view>
       <view class="list-main">
         <view class="name-line">
           <text class="list-title">{{item.nickname}}</text>
@@ -24,9 +44,10 @@
         <text class="list-meta">{{item.roleText}}</text>
       </view>
       <view class="leader-score">
-        <text class="leader-points">{{item.points}}</text>
-        <text class="leader-unit">分</text>
+        <text class="leader-points">{{item.scoreText}}</text>
+        <text class="leader-unit">{{scoreLabel}}</text>
       </view>
     </view>
   </view>
+  <view wx:else class="empty-state section">{{mode === 'group' ? '当前小组暂无可统计数据' : '暂无排行数据'}}</view>
 </view>

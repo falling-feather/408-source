@@ -31,12 +31,12 @@ async function generate() {
   const jobs = [];
   for (const [name, body] of Object.entries(icons)) {
     jobs.push(
-      sharp(svg(body, "#667085"))
+      sharp(svg(body, "#718096"))
         .png({ compressionLevel: 9, palette: true })
         .toFile(path.join(outputDirectory, `${name}.png`)),
     );
     jobs.push(
-      sharp(svg(body, "#2563EB"))
+      sharp(svg(body, "#4A83F3"))
         .png({ compressionLevel: 9, palette: true })
         .toFile(path.join(outputDirectory, `${name}-active.png`)),
     );

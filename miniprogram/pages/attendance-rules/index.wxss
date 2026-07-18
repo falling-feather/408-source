@@ -1,0 +1,180 @@
+.rules-hero {
+  padding-top: 18rpx;
+  margin-bottom: 20rpx;
+}
+
+.rule-form .field-label {
+  display: block;
+  margin: 22rpx 0 10rpx;
+}
+
+.form-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18rpx;
+}
+
+.picker-field {
+  display: flex;
+  align-items: center;
+  min-height: 72rpx;
+  box-sizing: border-box;
+}
+
+.field-help {
+  display: block;
+  color: #718096;
+  font-size: 22rpx;
+  line-height: 34rpx;
+}
+
+.weekday-selector {
+  display: flex;
+  gap: 8rpx;
+}
+
+.weekday-chip {
+  width: 0;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  flex: 1 1 0;
+  border-radius: 12rpx;
+  background: #f1f6fb;
+  color: #5e7390;
+  font-size: 24rpx;
+  line-height: 64rpx;
+}
+
+.weekday-chip::after,
+.remove-slot::after,
+.add-slot-button::after,
+.clear-location::after,
+.rule-actions .section-link::after {
+  border: 0;
+}
+
+.weekday-chip-active {
+  background: #4a83f3;
+  color: #ffffff;
+  font-weight: 600;
+}
+
+.slot-heading {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 18rpx;
+  margin-top: 28rpx;
+}
+
+.slot-heading-label {
+  margin: 0 0 4rpx !important;
+}
+
+.add-slot-button {
+  flex: 0 0 auto;
+  margin: 0;
+}
+
+.time-slot-card {
+  margin-top: 18rpx;
+  padding: 20rpx;
+  border: 2rpx solid #d5e5f6;
+  border-radius: 18rpx;
+  background: #f8fbff;
+}
+
+.time-slot-title-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.time-slot-order {
+  color: #28415f;
+  font-size: 24rpx;
+  font-weight: 650;
+}
+
+.remove-slot {
+  margin: 0;
+  padding: 0 8rpx;
+  background: transparent;
+  color: #d92d20;
+  font-size: 22rpx;
+  line-height: 40rpx;
+}
+
+.slot-name-field {
+  box-sizing: border-box;
+  margin-top: 14rpx;
+}
+
+.slot-time-grid .field-label {
+  margin-top: 16rpx;
+}
+
+.location-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16rpx;
+  margin-top: 18rpx;
+}
+
+.location-header .field-label {
+  margin-bottom: 0;
+}
+
+.clear-location {
+  margin: 18rpx 0 0;
+  padding: 0;
+  background: transparent;
+  color: #3979e8;
+  font-size: 24rpx;
+  line-height: 36rpx;
+  text-align: left;
+}
+
+.save-rule-button {
+  margin-top: 28rpx;
+}
+
+.rule-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 16rpx;
+  padding: 20rpx 0;
+  border-bottom: 2rpx solid #e5eef7;
+}
+
+.rule-row:last-child {
+  border-bottom: 0;
+}
+
+.schedule-summary {
+  white-space: normal;
+}
+
+.rule-actions {
+  display: flex;
+  flex: 0 0 68rpx;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 8rpx;
+}
+
+.rule-actions .section-link {
+  margin: 0;
+  padding: 0;
+  background: transparent;
+  font-size: 22rpx;
+  line-height: 34rpx;
+}
+
+@media (max-width: 360px) {
+  .form-grid {
+    grid-template-columns: 1fr;
+  }
+}

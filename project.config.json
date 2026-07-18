@@ -29,7 +29,7 @@
   },
   "appid": "wxc148a6bfbc6c6c8d",
   "projectname": "408-lab-miniapp",
-  "libVersion": "2.20.1",
+  "libVersion": "3.16.2",
   "compileType": "miniprogram",
   "srcMiniprogramRoot": "miniprogram/",
   "packOptions": {

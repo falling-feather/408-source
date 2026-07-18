@@ -2,8 +2,9 @@
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
-  gap: 28rpx;
-  padding-top: 30rpx;
+  flex-wrap: wrap;
+  gap: 20rpx;
+  padding-top: 18rpx;
 }
 
 .page-heading,
@@ -18,8 +19,8 @@
 
 .competition-row {
   width: 100%;
-  padding: 34rpx 0;
-  border-bottom: 2rpx solid #e4e7ec;
+  padding: 30rpx 0;
+  border-bottom: 2rpx solid #e5eef7;
   text-align: left;
 }
 
@@ -28,7 +29,8 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 20rpx;
+  flex-wrap: wrap;
+  gap: 12rpx 20rpx;
 }
 
 .competition-row:last-child {
@@ -43,20 +45,33 @@
 .competition-title {
   display: block;
   margin-top: 18rpx;
+  color: #17243a;
   font-size: 32rpx;
-  font-weight: 600;
+  font-weight: 700;
   line-height: 46rpx;
 }
 
 .competition-meta {
   display: block;
   margin-top: 8rpx;
-  color: #667085;
+  color: #718096;
   font-size: 24rpx;
   line-height: 36rpx;
 }
 
 .competition-footer {
   margin-top: 20rpx;
-  color: #667085;
+  color: #718096;
+}
+
+@media (min-width: 600px) {
+  .competition-list {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 36rpx;
+  }
+
+  .competition-row {
+    min-width: 0;
+  }
 }

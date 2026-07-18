@@ -1,0 +1,170 @@
+.group-header {
+  padding-top: 18rpx;
+}
+
+.group-header-line,
+.assignment-row,
+.leader-row,
+.member-row,
+.application-row,
+.task-row,
+.application-actions {
+  display: flex;
+}
+
+.group-header-line {
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 20rpx;
+}
+
+.group-header .section-link,
+.group-header-description,
+.group-header-meta {
+  color: #718096;
+}
+
+.group-header .section-link {
+  color: #3979e8;
+}
+
+.group-header-description,
+.group-header-meta {
+  display: block;
+  margin-top: 14rpx;
+  font-size: 25rpx;
+  line-height: 38rpx;
+}
+
+.group-header-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10rpx 22rpx;
+  margin-top: 26rpx;
+}
+
+.management-section {
+  padding-bottom: 28rpx;
+}
+
+.assignment-row,
+.leader-row {
+  align-items: center;
+  gap: 16rpx;
+}
+
+.leader-row {
+  margin-top: 18rpx;
+}
+
+.assignment-picker,
+.leader-picker {
+  min-width: 0;
+  flex: 1;
+}
+
+.assignment-button {
+  flex: 0 0 auto;
+}
+
+.members-section,
+.applications-section,
+.tasks-section {
+  padding-bottom: 0;
+}
+
+.member-row,
+.application-row,
+.task-row {
+  align-items: center;
+  gap: 16rpx;
+  min-height: 108rpx;
+  border-top: 2rpx solid #e5eef7;
+}
+
+.member-avatar {
+  width: 64rpx;
+  height: 64rpx;
+  font-size: 25rpx;
+}
+
+.member-action,
+.task-status {
+  flex: 0 0 auto;
+}
+
+.application-actions {
+  gap: 8rpx;
+  flex: 0 0 auto;
+}
+
+.application-actions .btn-small {
+  padding-right: 14rpx;
+  padding-left: 14rpx;
+}
+
+.task-open {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  min-width: 0;
+  padding: 18rpx 0;
+  gap: 16rpx;
+  flex: 1;
+  text-align: left;
+}
+
+.task-check {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 38rpx;
+  height: 38rpx;
+  border: 2rpx solid #c7d8eb;
+  border-radius: 50%;
+  color: #ffffff;
+  font-size: 22rpx;
+}
+
+.task-check-done {
+  border-color: #12b76a;
+  background: #12b76a;
+}
+
+.task-title-done {
+  color: #91a1b5;
+  text-decoration: line-through;
+}
+
+.task-status {
+  color: #3979e8;
+  font-size: 23rpx;
+}
+
+.delete-group {
+  margin-top: 40rpx;
+}
+
+@media (max-width: 360px) {
+  .assignment-row,
+  .leader-row {
+    align-items: stretch;
+    flex-wrap: wrap;
+  }
+
+  .assignment-picker,
+  .leader-picker {
+    flex-basis: 100%;
+  }
+
+  .assignment-button {
+    margin-left: auto;
+  }
+
+  .member-action,
+  .application-actions .btn-small {
+    min-height: 56rpx;
+    padding-right: 14rpx;
+    padding-left: 14rpx;
+  }
+}

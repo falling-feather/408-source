@@ -1,0 +1,169 @@
+<view class="page page-compact" wx:if="{{ready}}">
+  <view class="task-hero app-hero">
+    <view class="task-hero-meta">
+      <text class="badge">{{scopeText}}</text>
+      <text class="status-{{statusTone}} task-status">{{statusText}}</text>
+    </view>
+    <text class="task-title">{{task.title}}</text>
+    <text class="task-deadline">截止 {{task.dueDate}}</text>
+  </view>
+
+  <view class="section task-description-section">
+    <view class="section-header">
+      <text class="section-title">任务说明</text>
+      <button wx:if="{{canManage}}" class="section-link" bindtap="openTaskForm">编辑任务</button>
+    </view>
+    <text class="task-description">{{task.description || '管理员暂未补充更多说明。'}}</text>
+  </view>
+
+  <view class="section rule-section">
+    <view class="rule-heading">
+      <view class="rule-icon">规</view>
+      <view class="list-main">
+        <text class="section-title">{{rule.label}}</text>
+        <text class="list-meta rule-description">{{rule.description}}</text>
+      </view>
+      <text wx:if="{{task.points > 0}}" class="task-points-badge">+{{task.points}} 分</text>
+    </view>
+    <view wx:if="{{task.submissionRequirements}}" class="requirements-box">
+      <text class="requirements-label">提交内容</text>
+      <text class="requirements-text">{{task.submissionRequirements}}</text>
+    </view>
+    <view wx:if="{{task.completionRule === 'auto'}}" class="auto-time-box">
+      <text class="auto-time-label">自动完成时间</text>
+      <text class="auto-time-value">{{task.autoCompleteText}}</text>
+    </view>
+  </view>
+
+  <view wx:if="{{!user}}" class="section login-section">
+    <text class="login-copy">登录后可确认阅读、提交任务材料并查看个人完成状态。</text>
+    <button class="btn btn-primary" bindtap="openLogin">登录后继续</button>
+  </view>
+
+  <view wx:if="{{user && completion && completion.reviewComment}}" class="section">
+    <text class="section-title">审核批注</text>
+    <view class="notice {{completion.status === 'rejected' ? 'notice-danger' : ''}} review-comment">{{completion.reviewComment}}</view>
+  </view>
+
+  <view wx:if="{{user && completion && completion.materials.length}}" class="section">
+    <view class="section-header">
+      <text class="section-title">我的提交</text>
+      <text class="divider-text">{{completion.submittedText}}</text>
+    </view>
+    <view class="material-list">
+      <button wx:for="{{completion.materials}}" wx:key="index" class="material-row" data-user-id="{{user.id}}" data-index="{{index}}" bindtap="openMaterial">
+        <view class="file-mark">文</view>
+        <view class="list-main">
+          <text class="list-title">{{item.fileName}}</text>
+          <text class="list-meta">{{item.sizeText}}</text>
+        </view>
+        <text class="chevron">›</text>
+      </button>
+    </view>
+    <text wx:if="{{completion.note}}" class="submission-note">{{completion.note}}</text>
+  </view>
+
+  <view wx:if="{{user && completion && completion.status === 'pending_review'}}" class="section state-section">
+    <view class="state-mark state-mark-warning">审</view>
+    <view class="list-main">
+      <text class="section-title">材料正在审核</text>
+      <text class="list-meta">审核结果与修改意见会显示在本页。</text>
+    </view>
+  </view>
+
+  <view wx:if="{{user && completion && completion.status === 'completed'}}" class="section state-section state-section-completed">
+    <view class="state-mark state-mark-success">✓</view>
+    <view class="list-main">
+      <text class="section-title">任务已完成</text>
+      <text wx:if="{{completion.completedText}}" class="list-meta">完成时间 {{completion.completedText}}</text>
+    </view>
+  </view>
+
+  <view wx:if="{{canConfirmRead}}" class="section action-section">
+    <text class="action-copy">确认你已阅读并理解以上任务安排。</text>
+    <button class="btn btn-primary" bindtap="confirmRead">确认已阅读并完成</button>
+  </view>
+
+  <view wx:if="{{canSubmit}}" class="section submission-section">
+    <view class="section-header">
+      <text class="section-title">{{completion && completion.status === 'rejected' ? '修改后重新提交' : '提交任务材料'}}</text>
+      <text class="divider-text">最多 6 份</text>
+    </view>
+    <button class="file-picker" bindtap="chooseFiles">
+      <view class="file-picker-copy">
+        <text class="file-picker-title">从微信会话选择材料</text>
+        <text class="file-picker-meta">单份不超过 20MB，可同时上传两份以缩短等待</text>
+      </view>
+      <text class="section-link">选择</text>
+    </button>
+    <view wx:if="{{selectedFiles.length}}" class="selected-files">
+      <view wx:for="{{selectedFiles}}" wx:key="path" class="selected-file-row">
+        <view class="file-mark">文</view>
+        <view class="list-main">
+          <text class="list-title selected-file-name">{{item.name}}</text>
+          <text class="list-meta">{{item.sizeText}}</text>
+        </view>
+        <button class="remove-file-button" data-index="{{index}}" bindtap="removeSelectedFile">移除</button>
+      </view>
+    </view>
+    <view class="field-group note-field">
+      <text class="field-label">提交说明</text>
+      <textarea class="textarea" value="{{submissionNote}}" maxlength="1000" placeholder="补充材料内容、完成情况或需要管理员注意的问题" bindinput="onSubmissionNoteInput" />
+    </view>
+    <button class="btn btn-primary submit-button" loading="{{submitting}}" disabled="{{submitting}}" bindtap="submitMaterials">{{task.completionRule === 'review' ? '提交审核' : '提交并完成'}}</button>
+  </view>
+
+  <view wx:if="{{canManage}}" class="section manager-section">
+    <view class="section-header">
+      <text class="section-title">完成与提交记录</text>
+      <text class="divider-text">{{pendingReviewCount ? pendingReviewCount + ' 项待审核' : submissions.length + ' 条记录'}}</text>
+    </view>
+    <view wx:if="{{submissions.length}}" class="submission-list">
+      <button wx:for="{{submissions}}" wx:key="id" class="submission-row" data-user-id="{{item.userId}}" bindtap="openReviewPanel">
+        <view class="avatar submission-avatar">{{item.avatarText}}</view>
+        <view class="list-main">
+          <text class="list-title">{{item.userName}}</text>
+          <text class="list-meta">{{item.submittedText || item.completedText || '已更新'}} · {{item.materials.length}} 份材料</text>
+        </view>
+        <text class="status-{{item.statusTone}} submission-status">{{item.statusLabel}}</text>
+        <text class="chevron">›</text>
+      </button>
+    </view>
+    <view wx:else class="empty-state">暂时还没有成员完成或提交该任务。</view>
+  </view>
+
+  <view wx:if="{{showReviewPanel && reviewTarget}}" class="review-mask" bindtap="closeReviewPanel">
+    <view class="review-sheet" catchtap="noop">
+      <view class="sheet-handle"></view>
+      <view class="review-sheet-header">
+        <view>
+          <text class="review-sheet-title">{{reviewTarget.userName}}的任务记录</text>
+          <text class="list-meta">{{reviewTarget.statusLabel}} · {{reviewTarget.submittedText || reviewTarget.completedText}}</text>
+        </view>
+        <button class="sheet-close" bindtap="closeReviewPanel">关闭</button>
+      </view>
+      <view wx:if="{{reviewTarget.materials.length}}" class="review-materials">
+        <button wx:for="{{reviewTarget.materials}}" wx:key="index" class="material-row" data-user-id="{{reviewTarget.userId}}" data-index="{{index}}" bindtap="openMaterial">
+          <view class="file-mark">文</view>
+          <view class="list-main">
+            <text class="list-title">{{item.fileName}}</text>
+            <text class="list-meta">{{item.sizeText}}</text>
+          </view>
+          <text class="section-link">查看</text>
+        </button>
+      </view>
+      <text wx:if="{{reviewTarget.note}}" class="review-note">提交说明：{{reviewTarget.note}}</text>
+      <view wx:if="{{task.completionRule === 'review' && reviewTarget.status === 'pending_review'}}" class="review-form">
+        <view class="field-group">
+          <text class="field-label">审核批注</text>
+          <textarea class="textarea" value="{{reviewComment}}" maxlength="1000" placeholder="通过时可选；驳回时必须填写修改意见" bindinput="onReviewInput" />
+        </view>
+        <view class="button-row review-actions">
+          <button class="btn btn-danger" loading="{{reviewing}}" disabled="{{reviewing}}" bindtap="rejectSubmission">驳回修改</button>
+          <button class="btn btn-success" loading="{{reviewing}}" disabled="{{reviewing}}" bindtap="approveSubmission">审核通过</button>
+        </view>
+      </view>
+      <view wx:else class="notice review-result">该记录当前无需审核。</view>
+    </view>
+  </view>
+</view>

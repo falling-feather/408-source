@@ -1,1 +1,9 @@
-{}
+{
+  "triggers": [
+    {
+      "name": "attendanceCleanupTimer",
+      "type": "timer",
+      "config": "0 * * * * * *"
+    }
+  ]
+}

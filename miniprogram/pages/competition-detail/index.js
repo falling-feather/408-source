@@ -1,5 +1,5 @@
 const store = require("../../services/backend");
-const { requireUser } = require("../../utils/auth");
+const { getViewer, requireUser } = require("../../utils/auth");
 const {
   participationLabel,
   stageStatusLabel,
@@ -20,6 +20,10 @@ Page({
     allowIndividual: false,
     allowTeam: false,
     participationText: "",
+    deleteImpact: null,
+    showDeleteDialog: false,
+    showDeleteDetails: false,
+    deleting: false,
   },
 
   onLoad(options) {
@@ -27,14 +31,13 @@ Page({
   },
 
   async onShow() {
-    const user = await requireUser();
-    if (!user) return;
+    const user = await getViewer();
     const competition = store.getCompetition(this.data.competitionId);
     if (!competition) {
       wx.showToast({ title: "比赛不存在", icon: "none" });
       return;
     }
-    const project = store.getUserProjectForCompetition(competition.id, user.id);
+    const project = user && store.getUserProjectForCompetition(competition.id, user.id);
     const participants = store.listCompetitionParticipants(competition.id).map((item) =>
       Object.assign({}, item, {
         avatarText: item.nickname.slice(0, 1),
@@ -55,7 +58,7 @@ Page({
     this.setData({
       competition,
       user,
-      isAdmin: isAdminRole(user.role),
+      isAdmin: Boolean(user && isAdminRole(user.role)),
       project,
       participants,
       stages,
@@ -66,13 +69,57 @@ Page({
     wx.setNavigationBarTitle({ title: "比赛详情" });
   },
 
-  editCompetition() {
+  async editCompetition() {
+    if (!await requireUser()) return;
     wx.navigateTo({
       url: "/pages/competition-form/index?id=" + this.data.competitionId,
     });
   },
 
-  joinIndividually() {
+  async deleteCompetition() {
+    const competition = this.data.competition;
+    if (!competition) return;
+    if (!await requireUser()) return;
+    try {
+      const deleteImpact = await store.getCompetitionDeletionImpact(competition.id);
+      this.setData({
+        deleteImpact,
+        showDeleteDialog: true,
+        showDeleteDetails: false,
+      });
+    } catch (error) {
+      wx.showToast({ title: error.message, icon: "none" });
+    }
+  },
+
+  closeDeleteDialog() {
+    if (this.data.deleting) return;
+    this.setData({ showDeleteDialog: false, showDeleteDetails: false });
+  },
+
+  noop() {},
+
+  viewDeleteImpact() {
+    this.setData({ showDeleteDetails: !this.data.showDeleteDetails });
+  },
+
+  async confirmDeleteCompetition() {
+    if (this.data.deleting || !this.data.competition) return;
+    this.setData({ deleting: true });
+    try {
+      await store.deleteCompetition(this.data.competition.id, true);
+      this.setData({ showDeleteDialog: false });
+      wx.showToast({ title: "比赛已删除", icon: "success" });
+      setTimeout(() => wx.navigateBack(), 450);
+    } catch (error) {
+      wx.showToast({ title: error.message, icon: "none" });
+    } finally {
+      this.setData({ deleting: false });
+    }
+  },
+
+  async joinIndividually() {
+    if (!await requireUser()) return;
     wx.showModal({
       title: "确认个人参与",
       content: "参与后将立即创建个人项目并进入第一个节点。",
@@ -93,7 +140,8 @@ Page({
     });
   },
 
-  createTeam() {
+  async createTeam() {
+    if (!await requireUser()) return;
     wx.showModal({
       title: "创建队伍",
       content: "系统将生成一个组队码，其他成员可凭此加入。",
@@ -122,6 +170,7 @@ Page({
   },
 
   async joinTeam() {
+    if (!await requireUser()) return;
     try {
       await store.joinCompetitionTeam(
         this.data.competitionId,
@@ -136,7 +185,8 @@ Page({
     }
   },
 
-  openProject() {
+  async openProject() {
+    if (!await requireUser()) return;
     if (!this.data.project) return;
     wx.navigateTo({
       url: "/pages/project-detail/index?id=" + this.data.project.id,

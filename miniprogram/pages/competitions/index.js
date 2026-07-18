@@ -1,5 +1,5 @@
 const store = require("../../services/backend");
-const { requireUser } = require("../../utils/auth");
+const { getViewer, requireUser } = require("../../utils/auth");
 const { competitionStatus, participationLabel } = require("../../utils/presenters");
 const { isAdminRole } = require("../../config/auth");
 
@@ -11,12 +11,11 @@ Page({
   },
 
   async onShow() {
-    const user = await requireUser();
-    if (!user) return;
+    const user = await getViewer();
     const participantCounts = store.getCompetitionParticipantCounts();
     const competitions = store.listCompetitions().map((competition) => {
       const status = competitionStatus(competition);
-      const project = store.getUserProjectForCompetition(competition.id, user.id);
+      const project = user && store.getUserProjectForCompetition(competition.id, user.id);
       return Object.assign({}, competition, {
         statusLabel: status.label,
         statusTone: status.tone,
@@ -32,16 +31,18 @@ Page({
     });
     this.setData({
       user,
-      isAdmin: isAdminRole(user.role),
+      isAdmin: Boolean(user && isAdminRole(user.role)),
       competitions,
     });
   },
 
-  createCompetition() {
+  async createCompetition() {
+    if (!await requireUser()) return;
     wx.navigateTo({ url: "/pages/competition-form/index" });
   },
 
-  openCompetition(event) {
+  async openCompetition(event) {
+    if (!await requireUser()) return;
     wx.navigateTo({
       url: "/pages/competition-detail/index?id=" + event.currentTarget.dataset.id,
     });

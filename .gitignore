@@ -12,3 +12,7 @@ $RECYCLE.BIN/
 
 # Node.js
 node_modules/
+
+# Local CloudBase database exports can contain member identifiers.
+database_export-*.json
+database_backup*.json

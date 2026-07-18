@@ -1,0 +1,93 @@
+<view wx:if="{{canManage}}" class="page page-compact">
+  <view class="app-hero rules-hero">
+    <text class="page-heading">打卡规则管理</text>
+    <text class="page-description">一条规则可包含多个时段，并可与全局、小组规则同时生效。位置为空时不限制地点。</text>
+  </view>
+
+  <view class="section rule-form">
+    <view class="section-header">
+      <text class="section-title">{{form.id ? '编辑规则' : '新建规则'}}</text>
+      <button wx:if="{{form.id}}" class="section-link" bindtap="newRule">新建</button>
+    </view>
+
+    <text class="field-label">规则名称</text>
+    <input class="field" value="{{form.name}}" maxlength="40" placeholder="例如：实验室日常打卡" data-field="name" bindinput="onFieldInput" />
+
+    <view class="form-grid">
+      <view>
+        <text class="field-label">适用范围</text>
+        <picker range="{{scopeOptions}}" range-key="label" value="{{scopeIndex}}" bindchange="onScopeChange">
+          <view class="field picker-field">{{scopeOptions[scopeIndex].label}}</view>
+        </picker>
+      </view>
+      <view wx:if="{{form.scope === 'group'}}">
+        <text class="field-label">目标小组</text>
+        <picker range="{{groups}}" range-key="name" value="{{groupIndex}}" bindchange="onGroupChange">
+          <view class="field picker-field">{{groups[groupIndex].name || '请选择小组'}}</view>
+        </picker>
+      </view>
+    </view>
+
+    <text class="field-label">适用星期</text>
+    <view class="weekday-selector">
+      <button wx:for="{{weekdayOptions}}" wx:key="value" class="weekday-chip {{item.selected ? 'weekday-chip-active' : ''}}" data-value="{{item.value}}" bindtap="toggleWeekday">{{item.label}}</button>
+    </view>
+
+    <view class="slot-heading">
+      <view>
+        <text class="field-label slot-heading-label">打卡时段</text>
+        <text class="field-help">同一天可反复上下班；重叠规则只计算一次实际时长。</text>
+      </view>
+      <button class="section-link add-slot-button" bindtap="addTimeSlot">添加时段</button>
+    </view>
+    <view wx:for="{{form.timeSlots}}" wx:key="id" class="time-slot-card">
+      <view class="time-slot-title-row">
+        <text class="time-slot-order">时段 {{index + 1}}</text>
+        <button class="remove-slot" data-index="{{index}}" bindtap="removeTimeSlot">移除</button>
+      </view>
+      <input class="field slot-name-field" value="{{item.name}}" maxlength="20" placeholder="例如：上午班" data-index="{{index}}" data-field="name" bindinput="onSlotInput" />
+      <view class="form-grid slot-time-grid">
+        <view>
+          <text class="field-label">开始</text>
+          <picker mode="time" value="{{item.startTime}}" bindchange="onSlotTimeChange" data-index="{{index}}" data-field="startTime"><view class="field picker-field">{{item.startTime}}</view></picker>
+        </view>
+        <view>
+          <text class="field-label">结束</text>
+          <picker mode="time" value="{{item.endTime}}" bindchange="onSlotTimeChange" data-index="{{index}}" data-field="endTime"><view class="field picker-field">{{item.endTime}}</view></picker>
+        </view>
+      </view>
+      <text class="field-label">提前打卡弹性（分钟）</text>
+      <input class="field" type="number" value="{{item.flexMinutes}}" placeholder="0" data-index="{{index}}" data-field="flexMinutes" bindinput="onSlotInput" />
+    </view>
+
+    <view class="location-header"><text class="field-label">位置范围（可选）</text><button class="section-link" bindtap="fillCurrentLocation">读取我的坐标</button></view>
+    <view class="form-grid">
+      <view><text class="field-label">纬度</text><input class="field" type="digit" value="{{form.latitude}}" placeholder="留空不限位置" data-field="latitude" bindinput="onFieldInput" /></view>
+      <view><text class="field-label">经度</text><input class="field" type="digit" value="{{form.longitude}}" placeholder="留空不限位置" data-field="longitude" bindinput="onFieldInput" /></view>
+    </view>
+    <text class="field-label">允许半径（米）</text>
+    <input class="field" type="number" value="{{form.radiusMeters}}" placeholder="例如 100" data-field="radiusMeters" bindinput="onFieldInput" />
+    <button class="clear-location" bindtap="clearLocation">清除位置限制</button>
+    <button class="btn btn-primary save-rule-button" loading="{{saving}}" disabled="{{saving}}" bindtap="saveRule">保存规则</button>
+  </view>
+
+  <view class="section">
+    <view class="section-header"><text class="section-title">已配置规则</text><text class="divider-text">{{rules.length}} 条</text></view>
+    <view wx:if="{{rules.length}}" class="rules-list">
+      <view wx:for="{{rules}}" wx:key="id" class="rule-row">
+        <view class="list-main">
+          <text class="list-title">{{item.name}}</text>
+          <text class="list-meta">{{item.groupName}} · {{item.weekdayText}}</text>
+          <text class="list-meta schedule-summary">{{item.scheduleText}}</text>
+          <text class="list-meta">{{item.latitude === null ? '不限位置' : ('半径 ' + item.radiusMeters + ' 米') }}</text>
+        </view>
+        <view class="rule-actions">
+          <button class="section-link" data-id="{{item.id}}" bindtap="editRule">编辑</button>
+          <button class="section-link" data-id="{{item.id}}" bindtap="copyRule">复制</button>
+          <button class="section-link danger-link" data-id="{{item.id}}" bindtap="deleteRule">删除</button>
+        </view>
+      </view>
+    </view>
+    <view wx:else class="empty-state">尚未配置规则，成员将使用不限位置的默认打卡。</view>
+  </view>
+</view>

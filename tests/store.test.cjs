@@ -211,3 +211,148 @@ test("只读查询复用内存快照且不会重复写入本地存储", () => {
   assert.equal(storageWrites, writesBeforeReads);
   assert.equal(storageReads, readsBeforeQueries);
 });
+
+test("小组申请、管理员调配、组长任务与比赛删除可在本地验收环境运行", () => {
+  store.resetLocalData();
+  const admin = store.login(SUPER_ADMIN_NICKNAME);
+  const group = store.createGroup({ name: "本地小组", description: "验收" }, admin.id);
+
+  store.logout();
+  const leader = store.login("本地组长");
+  store.applyToGroup(group.id, leader.id);
+  const application = store.listGroupApplications(admin.id, true)[0];
+
+  store.login(SUPER_ADMIN_NICKNAME);
+  store.reviewGroupApplication(application.id, "approve", admin.id);
+  store.setGroupLeader(group.id, leader.id, admin.id);
+
+  store.logout();
+  const reloadedLeader = store.login("本地组长");
+  const task = store.saveTask({
+    title: "小组任务",
+    description: "仅本组可见",
+    dueDate: "2026-12-31",
+    scope: "group",
+    groupId: group.id,
+  }, reloadedLeader.id);
+  assert.equal(store.listTasks(reloadedLeader.id)[0].id, task.id);
+  assert.throws(
+    () => store.saveTask({
+      title: "组长越权计分任务",
+      dueDate: "2026-12-31",
+      scope: "group",
+      groupId: group.id,
+      points: 10,
+    }, reloadedLeader.id),
+    /仅管理员可以设置或修改任务分值/,
+  );
+
+  store.logout();
+  const outsider = store.login("未分组本地成员");
+  assert.equal(store.listTasks(outsider.id).length, 0);
+  assert.throws(
+    () => store.saveTask({
+      title: "越权",
+      dueDate: "2026-12-31",
+      scope: "group",
+      groupId: group.id,
+    }, outsider.id),
+    /仅该小组组长或管理员/,
+  );
+
+  store.login(SUPER_ADMIN_NICKNAME);
+  const competition = store.saveCompetition({
+    title: "本地可删除比赛",
+    level: "C",
+    startDate: "2026-07-01",
+    endDate: "2026-12-31",
+    participationMode: "individual",
+    totalPoints: 1,
+    stages: [{ id: "only", name: "提交", weight: 1 }],
+  }, admin.id);
+  assert.equal(store.deleteCompetition(competition.id, admin.id).competitionId, competition.id);
+  assert.equal(store.getCompetition(competition.id), null);
+});
+
+test("本地任务详情支持自动完成、材料提交和审核状态", () => {
+  store.resetLocalData();
+  const admin = store.login(SUPER_ADMIN_NICKNAME);
+  const reviewTask = store.saveTask({
+    title: "审核型任务",
+    dueDate: "2099-12-31",
+    completionRule: "review",
+    submissionRequirements: "提交数据文件",
+  }, admin.id);
+  const automaticTask = store.saveTask({
+    title: "自动任务",
+    dueDate: "2099-12-31",
+    completionRule: "auto",
+    autoCompleteAt: "2020-01-01T00:00:00.000Z",
+  }, admin.id);
+
+  store.logout();
+  const member = store.login("本地任务成员");
+  assert.equal(
+    store.listTasks(member.id).find((item) => item.id === automaticTask.id).completed,
+    true,
+  );
+  store.submitTask(reviewTask.id, {
+    materials: [{
+      fileName: "数据.zip",
+      fileSize: 1024,
+      tempFilePath: "wxfile://task-data.zip",
+    }],
+    note: "请审核",
+  }, member.id);
+  assert.equal(store.getTaskCompletion(reviewTask.id, member.id).status, "pending_review");
+
+  store.login(SUPER_ADMIN_NICKNAME);
+  assert.equal(store.listTaskSubmissions(reviewTask.id)[0].userName, "本地任务成员");
+  store.reviewTaskSubmission(
+    reviewTask.id,
+    member.id,
+    "approve",
+    "通过",
+    admin.id,
+  );
+  assert.equal(store.getTaskCompletion(reviewTask.id, member.id).status, "completed");
+});
+
+test("本地任务积分、分值重估和管理员奖扣使用统一流水", () => {
+  store.resetLocalData();
+  const admin = store.login(SUPER_ADMIN_NICKNAME);
+  const task = store.saveTask({
+    title: "本地计分任务",
+    dueDate: "2099-12-31",
+    completionRule: "read",
+    points: 5,
+  }, admin.id);
+
+  store.logout();
+  const member = store.login("本地积分成员");
+  store.confirmTaskRead(task.id, member.id);
+  assert.equal(store.getUser(member.id).points, 5);
+
+  store.login(SUPER_ADMIN_NICKNAME);
+  store.saveTask({
+    id: task.id,
+    title: task.title,
+    dueDate: task.dueDate,
+    completionRule: "read",
+    points: 2,
+  }, admin.id);
+  assert.equal(store.getUser(member.id).points, 2);
+  store.adjustUserPoints(member.id, 4, "协助完成公共事务", admin.id);
+  store.adjustUserPoints(member.id, -1, "积分记录纠错", admin.id);
+  assert.equal(store.getUser(member.id).points, 5);
+  assert.deepEqual(
+    store.getPointDetails(member.id)
+      .filter((entry) => entry.sourceType === "manual_adjustment")
+      .map((entry) => entry.amount),
+    [4, -1],
+  );
+  assert.throws(
+    () => store.adjustUserPoints(member.id, 1, "越权", member.id),
+    /仅管理员/,
+  );
+});

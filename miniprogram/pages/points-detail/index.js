@@ -22,6 +22,8 @@ Page({
     const details = store.getPointDetails(userId).map((item) =>
       Object.assign({}, item, {
         timeText: formatDateTime(item.createdAt),
+        amountText: `${Number(item.amount || 0) > 0 ? "+" : ""}${Number(item.amount || 0)}`,
+        amountTone: Number(item.amount || 0) >= 0 ? "positive" : "negative",
       }),
     );
     this.setData({

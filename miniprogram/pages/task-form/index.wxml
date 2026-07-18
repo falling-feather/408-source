@@ -2,12 +2,12 @@
   <view class="form-sheet">
   <view class="field-group first-field">
     <text class="field-label">任务名称</text>
-    <input class="field" value="{{title}}" maxlength="60" placeholder="请输入全局任务名称" data-field="title" bindinput="onInput" />
+    <input class="field" value="{{title}}" maxlength="60" placeholder="{{titlePlaceholder}}" data-field="title" bindinput="onInput" />
   </view>
 
   <view class="field-group">
     <text class="field-label">任务说明</text>
-    <textarea class="textarea" value="{{description}}" maxlength="300" placeholder="补充完成要求或注意事项" data-field="description" bindinput="onInput" />
+    <textarea class="textarea task-description-field" value="{{description}}" maxlength="2000" placeholder="补充任务背景、具体安排、完成要求与注意事项" data-field="description" bindinput="onInput" />
   </view>
 
   <view class="field-group">
@@ -16,11 +16,58 @@
       <view class="field-picker">{{dueDate}}</view>
     </picker>
   </view>
+
+  <view wx:if="{{canSetPoints}}" class="field-group">
+    <text class="field-label">任务分值</text>
+    <input class="field points-input" type="number" value="{{points}}" maxlength="4" placeholder="0" data-field="points" bindinput="onInput" />
+    <text class="field-help">成员完成任务后自动计入积分榜；设为 0 表示不奖励积分。</text>
+  </view>
+  <view wx:elif="{{points > 0}}" class="notice task-points-notice">该任务完成后奖励 {{points}} 分；仅管理员可以调整任务分值。</view>
+
+  <view class="field-group rule-field">
+    <text class="field-label">完成规则</text>
+    <view class="rule-list">
+      <button
+        wx:for="{{completionRules}}"
+        wx:key="value"
+        class="rule-option {{completionRule === item.value ? 'rule-option-active' : ''}}"
+        data-rule="{{item.value}}"
+        bindtap="onRuleSelect"
+      >
+        <view class="rule-copy">
+          <text class="rule-title">{{item.label}}</text>
+          <text class="rule-description">{{item.description}}</text>
+        </view>
+        <view class="rule-indicator {{completionRule === item.value ? 'rule-indicator-active' : ''}}">
+          <view wx:if="{{completionRule === item.value}}" class="rule-indicator-dot"></view>
+        </view>
+      </button>
+    </view>
   </view>
 
-  <view class="notice task-notice">发布后，所有实验室成员都会在工作台看到该任务，并可标记完成状态。</view>
+  <view wx:if="{{completionRule === 'submission' || completionRule === 'review'}}" class="field-group">
+    <text class="field-label">提交内容要求</text>
+    <textarea class="textarea requirement-field" value="{{submissionRequirements}}" maxlength="1000" placeholder="例如：提交一份 PDF 周报与原始数据压缩包；单份文件不超过 20MB" data-field="submissionRequirements" bindinput="onInput" />
+    <text class="field-help">成员可一次提交最多 6 份材料。</text>
+  </view>
+
+  <view wx:if="{{completionRule === 'auto'}}" class="field-group">
+    <text class="field-label">自动完成时间</text>
+    <view class="auto-time-row">
+      <picker class="auto-time-picker" mode="date" value="{{autoCompleteDate}}" bindchange="onAutoDateChange">
+        <view class="field-picker">{{autoCompleteDate}}</view>
+      </picker>
+      <picker class="auto-time-picker" mode="time" value="{{autoCompleteTime}}" bindchange="onAutoTimeChange">
+        <view class="field-picker">{{autoCompleteTime}}</view>
+      </picker>
+    </view>
+  </view>
+  </view>
+
+  <view class="notice task-notice">{{taskNotice}}</view>
+  <view wx:if="{{isEditing}}" class="notice notice-danger rule-change-notice">修改完成规则会清空该任务已有的完成与提交记录。</view>
 
   <view class="form-actions">
-    <button class="btn btn-primary" bindtap="publishTask">发布任务</button>
+    <button class="btn btn-primary" bindtap="publishTask">{{isEditing ? '保存任务' : '发布任务'}}</button>
   </view>
 </view>

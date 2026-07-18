@@ -79,9 +79,13 @@ const store = require("../miniprogram/services/cloud-store");
 test("云端会话同步到本地只读快照", async () => {
   await store.init();
   const user = await store.sync();
+  await store.sync();
 
   assert.equal(user.id, "user-admin");
   assert.equal(store.getCurrentUser().role, "super_admin");
+  assert.deepEqual(store.listGroups(), []);
+  assert.equal(store.getUserGroup("user-admin"), null);
+  assert.deepEqual(store.listGroupApplications("user-admin", true), []);
   assert.equal(storage[store.CACHE_KEY].version, 1);
   assert.equal(calls.filter((item) => item.kind === "init").length, 1);
   assert.equal(calls.filter((item) => item.action === "session").length, 1);

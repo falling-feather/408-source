@@ -1,15 +1,15 @@
 .project-header {
-  padding-top: 24rpx;
+  padding-top: 18rpx;
 }
 
 .project-header .meta-label {
-  color: #b9c0d0;
+  color: #718096;
 }
 
 .project-header .meta-value,
 .project-header .status-success,
 .project-header .team-code {
-  color: #ffffff;
+  color: #17243a;
 }
 
 .header-line,
@@ -24,7 +24,8 @@
   display: block;
   margin-top: 22rpx;
   font-size: 38rpx;
-  font-weight: 700;
+  color: #17243a;
+  font-weight: 720;
   line-height: 54rpx;
 }
 
@@ -33,7 +34,7 @@
 }
 
 .team-code {
-  color: #2563eb;
+  color: #3979e8 !important;
   font-family: monospace;
   letter-spacing: 3rpx;
 }
@@ -57,8 +58,8 @@
   width: 54rpx;
   height: 54rpx;
   border-radius: 50%;
-  background: #f2f4f7;
-  color: #667085;
+  background: #edf6ff;
+  color: #3979e8;
   font-size: 22rpx;
   font-weight: 600;
 }
@@ -88,16 +89,16 @@
   justify-content: center;
   width: 42rpx;
   height: 42rpx;
-  border: 2rpx solid #d0d5dd;
+  border: 2rpx solid #c7d8eb;
   border-radius: 50%;
   background: #ffffff;
-  color: #667085;
+  color: #718096;
   font-size: 21rpx;
 }
 
 .dot-primary {
-  border-color: #2563eb;
-  background: #2563eb;
+  border-color: #4a83f3;
+  background: #4a83f3;
   color: #ffffff;
 }
 
@@ -123,7 +124,7 @@
   bottom: 0;
   left: 20rpx;
   width: 2rpx;
-  background: #e4e7ec;
+  background: #dfeaf5;
 }
 
 .timeline-content {
@@ -134,7 +135,8 @@
 
 .timeline-title {
   font-size: 29rpx;
-  font-weight: 500;
+  color: #17243a;
+  font-weight: 600;
   line-height: 42rpx;
 }
 
@@ -147,7 +149,7 @@
 .review-preview {
   display: block;
   margin-top: 6rpx;
-  color: #667085;
+  color: #718096;
   font-size: 23rpx;
   line-height: 34rpx;
 }

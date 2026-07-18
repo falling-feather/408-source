@@ -1,7 +1,8 @@
-<view class="page page-compact" wx:if="{{user}}">
+<view class="page page-compact">
   <view class="workspace-header app-hero">
-    <view class="identity-row">
-      <view class="avatar">{{avatarText}}</view>
+    <view wx:if="{{user}}" class="identity-row">
+      <view wx:if="{{avatarDisplayUrl}}" class="avatar home-avatar-image-wrap"><image class="home-avatar-image" src="{{avatarDisplayUrl}}" mode="aspectFill" /></view>
+      <view wx:else class="avatar">{{avatarText}}</view>
       <view class="identity-main">
         <text class="identity-name">{{user.nickname}}</text>
         <text class="identity-role">{{roleText}}</text>
@@ -11,11 +12,30 @@
         <text class="score-label">当前积分</text>
       </view>
     </view>
+    <view wx:else class="identity-row visitor-row">
+      <view class="avatar">访</view>
+      <view class="identity-main">
+        <text class="identity-name">实验室协作平台</text>
+        <text class="identity-role">访客浏览模式</text>
+      </view>
+      <button class="hero-login-button" bindtap="openLogin">登录</button>
+    </view>
   </view>
 
-  <view class="section">
+  <view class="section attendance-section">
+    <view class="section-header attendance-layout">
+      <view class="attendance-copy">
+        <text class="section-title">位置打卡</text>
+        <text class="attendance-summary">{{attendanceSummaryText}}</text>
+      </view>
+      <button class="btn btn-primary attendance-button" disabled="{{attendanceButtonDisabled}}" bindtap="handleAttendance">{{attendanceButtonText}}</button>
+    </view>
+  </view>
+
+  <view class="workspace-grid">
+  <view class="section workspace-tasks">
     <view class="section-header">
-      <text class="section-title">全局任务</text>
+      <text class="section-title">工作任务</text>
       <button wx:if="{{isAdmin}}" class="section-link" bindtap="openTaskForm">发布任务</button>
     </view>
     <view wx:if="{{tasks.length}}" class="list">
@@ -24,19 +44,19 @@
         wx:key="id"
         class="list-row task-row"
         data-id="{{item.id}}"
-        bindtap="toggleTask"
+        bindtap="openTask"
       >
         <view class="task-check {{item.completed ? 'task-check-done' : ''}}">
           <text wx:if="{{item.completed}}">✓</text>
         </view>
         <view class="list-main">
           <text class="list-title {{item.completed ? 'task-title-done' : ''}}">{{item.title}}</text>
-          <text class="list-meta">截止 {{item.dueDate}}</text>
+          <text class="list-meta">{{item.scopeText}} · {{item.ruleText}} · 截止 {{item.dueDate}}<text wx:if="{{item.points > 0}}"> · +{{item.points}}分</text></text>
         </view>
         <text class="task-state status-{{item.stateTone}}">{{item.stateText}}</text>
       </button>
     </view>
-    <view wx:else class="empty-state">暂无全局任务</view>
+    <view wx:else class="empty-state">暂无工作任务</view>
   </view>
 
   <view class="section">
@@ -86,5 +106,6 @@
       </button>
     </view>
     <view wx:else class="empty-state">参与比赛后，项目进度会显示在这里</view>
+  </view>
   </view>
 </view>

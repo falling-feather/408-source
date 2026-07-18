@@ -2,7 +2,10 @@
   <view class="competition-header app-hero">
     <view class="header-line">
       <text class="badge">{{competition.level}}级竞赛</text>
-      <button wx:if="{{isAdmin}}" class="section-link" bindtap="editCompetition">编辑比赛与节点</button>
+      <view wx:if="{{isAdmin}}" class="competition-admin-actions">
+        <button class="section-link" bindtap="editCompetition">编辑比赛与节点</button>
+        <button class="section-link danger-link" bindtap="deleteCompetition">删除</button>
+      </view>
     </view>
     <text class="competition-title">{{competition.title}}</text>
     <text class="competition-description">{{competition.description}}</text>
@@ -86,6 +89,27 @@
         </view>
         <text wx:if="{{project}}" class="status-{{item.statusTone}} stage-status">{{item.statusLabel}}</text>
       </view>
+    </view>
+  </view>
+</view>
+
+<view wx:if="{{showDeleteDialog}}" class="delete-dialog-mask" catchtap="closeDeleteDialog">
+  <view class="delete-dialog" catchtap="noop">
+    <text class="delete-dialog-title">确认删除比赛？</text>
+    <text class="delete-dialog-copy">删除“{{deleteImpact.title}}”后，相关项目和材料记录会一并移除。该比赛已产生的 {{deleteImpact.totalPointsRemoved}} 分将被清除，共影响 {{deleteImpact.affectedUserCount}} 名成员。</text>
+    <button class="delete-impact-link" bindtap="viewDeleteImpact">{{showDeleteDetails ? '收起影响明细' : '查看影响明细'}}</button>
+    <view wx:if="{{showDeleteDetails}}" class="delete-impact-list">
+      <block wx:if="{{deleteImpact.affectedUsers.length}}">
+        <view wx:for="{{deleteImpact.affectedUsers}}" wx:key="userId" class="delete-impact-row">
+          <text>{{item.nickname}}</text>
+          <text>-{{item.pointsRemoved}} 分</text>
+        </view>
+      </block>
+      <text wx:if="{{!deleteImpact.affectedUsers.length}}" class="delete-impact-empty">尚未产生积分，不影响成员积分。</text>
+    </view>
+    <view class="delete-dialog-actions">
+      <button class="btn btn-secondary" bindtap="closeDeleteDialog">取消</button>
+      <button class="btn btn-danger" loading="{{deleting}}" disabled="{{deleting}}" bindtap="confirmDeleteCompetition">确认删除</button>
     </view>
   </view>
 </view>

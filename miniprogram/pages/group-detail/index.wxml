@@ -1,0 +1,78 @@
+<view class="page page-compact" wx:if="{{group}}">
+  <view class="group-header app-hero">
+    <view class="group-header-line">
+      <text class="page-heading">{{group.name}}</text>
+      <button wx:if="{{isAdmin}}" class="section-link" bindtap="openEditGroup">编辑小组</button>
+    </view>
+    <text wx:if="{{group.description}}" class="group-header-description">{{group.description}}</text>
+    <view class="group-header-meta">
+      <text>组长：{{group.leaderName}}</text>
+      <text>{{group.memberCount}} 名成员</text>
+    </view>
+  </view>
+
+  <view wx:if="{{isAdmin}}" class="section management-section">
+    <view class="section-header"><text class="section-title">成员调配</text></view>
+    <view class="assignment-row">
+      <picker class="assignment-picker" range="{{candidateNames}}" value="{{candidateIndex}}" bindchange="onCandidateChange">
+        <view class="field-picker">{{candidateNames.length ? candidateNames[candidateIndex] : '暂无可调配成员'}}</view>
+      </picker>
+      <button class="btn btn-primary btn-small assignment-button" bindtap="assignMember">调入</button>
+    </view>
+    <view class="leader-row">
+      <picker class="leader-picker" range="{{leaderNames}}" value="{{leaderIndex}}" bindchange="onLeaderChange">
+        <view class="field-picker">{{leaderNames[leaderIndex]}}</view>
+      </picker>
+      <button class="btn btn-secondary btn-small assignment-button" bindtap="saveLeader">设置组长</button>
+    </view>
+  </view>
+
+  <view class="section members-section">
+    <view class="section-header"><text class="section-title">小组成员</text><text class="divider-text">{{members.length}} 人</text></view>
+    <view wx:if="{{members.length}}" class="member-list">
+      <view wx:for="{{members}}" wx:key="id" class="member-row">
+        <view class="avatar member-avatar">{{item.avatarText}}</view>
+        <view class="list-main">
+          <text class="list-title">{{item.nickname}}</text>
+          <text class="list-meta">{{item.isLeader ? '小组长' : item.roleText}} · {{item.points}} 分</text>
+        </view>
+        <button wx:if="{{isAdmin}}" class="btn btn-secondary btn-small member-action" data-id="{{item.id}}" bindtap="removeMember">移出</button>
+      </view>
+    </view>
+    <view wx:else class="empty-state">还没有成员，管理员可从上方调入。</view>
+  </view>
+
+  <view wx:if="{{isAdmin && applications.length}}" class="section applications-section">
+    <view class="section-header"><text class="section-title">待审核申请</text><text class="status-warning">{{applications.length}} 项</text></view>
+    <view wx:for="{{applications}}" wx:key="id" class="application-row">
+      <view class="list-main"><text class="list-title">{{item.applicantName}}</text><text class="list-meta">申请加入本小组</text></view>
+      <view class="application-actions">
+        <button class="btn btn-secondary btn-small" data-id="{{item.id}}" data-action="reject" bindtap="reviewApplication">驳回</button>
+        <button class="btn btn-primary btn-small" data-id="{{item.id}}" data-action="approve" bindtap="reviewApplication">通过</button>
+      </view>
+    </view>
+  </view>
+
+  <view class="section tasks-section">
+    <view class="section-header">
+      <text class="section-title">小组任务</text>
+      <button wx:if="{{canManageTasks}}" class="section-link" bindtap="openTaskForm">发布任务</button>
+    </view>
+    <view wx:if="{{tasks.length}}" class="task-list">
+      <view wx:for="{{tasks}}" wx:key="id" class="task-row">
+        <button class="task-open" data-id="{{item.id}}" bindtap="openTask">
+          <view class="task-check {{item.completed ? 'task-check-done' : ''}}"><text wx:if="{{item.completed}}">✓</text></view>
+          <view class="list-main">
+            <text class="list-title {{item.completed ? 'task-title-done' : ''}}">{{item.title}}</text>
+            <text class="list-meta">{{item.ruleText}} · 截止 {{item.dueDate}}<text wx:if="{{item.points > 0}}"> · +{{item.points}}分</text></text>
+          </view>
+          <text wx:if="{{!canManageTasks}}" class="status-{{item.stateTone}} task-status">{{item.stateText}}</text>
+        </button>
+        <button wx:if="{{canManageTasks}}" class="btn btn-secondary btn-small member-action" data-id="{{item.id}}" bindtap="openTaskForm">编辑</button>
+      </view>
+    </view>
+    <view wx:else class="empty-state">暂无小组任务</view>
+  </view>
+
+  <button wx:if="{{isAdmin}}" class="btn btn-danger delete-group" bindtap="deleteGroup">删除小组</button>
+</view>
