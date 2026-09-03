@@ -9,7 +9,11 @@ const {
 
 const STORAGE_KEY = "lab-collaboration-prototype-v2";
 const TASK_COMPLETION_RULES = ["read", "submission", "auto", "review"];
+const TASK_STATUSES = ["published", "closed", "withdrawn"];
 const MAX_TASK_FILES = 6;
+const MAX_TEAM_SIZE = 20;
+const TEAM_SHARE_INVITE_TTL_MS = 30 * 60 * 1000;
+const TEAM_DIRECT_INVITE_TTL_MS = 7 * 24 * 60 * 60 * 1000;
 
 let memoryState = null;
 let idCounter = 0;
@@ -39,6 +43,9 @@ function normalizeTaskState(state) {
     ? state.taskCompletions
     : [];
   state.tasks.forEach((task) => {
+    task.status = TASK_STATUSES.includes(task.status)
+      ? task.status
+      : "published";
     task.completionRule = TASK_COMPLETION_RULES.includes(task.completionRule)
       ? task.completionRule
       : "read";
@@ -69,6 +76,27 @@ function normalizeTaskState(state) {
   });
 }
 
+function normalizeTeamState(state) {
+  state.projects = Array.isArray(state.projects) ? state.projects : [];
+  state.teamInvitations = Array.isArray(state.teamInvitations)
+    ? state.teamInvitations
+    : [];
+  state.projects.forEach((project) => {
+    project.memberIds = Array.from(new Set(
+      Array.isArray(project.memberIds) ? project.memberIds.filter(Boolean) : [],
+    ));
+    project.leaderId = project.mode === "team"
+      ? String(
+          project.leaderId && project.memberIds.includes(project.leaderId)
+            ? project.leaderId
+            : project.createdBy && project.memberIds.includes(project.createdBy)
+              ? project.createdBy
+              : project.memberIds[0] || "",
+        )
+      : "";
+  });
+}
+
 function migrateState(stored) {
   if (!stored) {
     return { state: createInitialState(), changed: true };
@@ -76,7 +104,7 @@ function migrateState(stored) {
   if (stored.schemaVersion === SCHEMA_VERSION) {
     return { state: stored, changed: false };
   }
-  if ([2, 3, 4, 5].includes(stored.schemaVersion)) {
+  if ([2, 3, 4, 5, 6].includes(stored.schemaVersion)) {
     stored.schemaVersion = SCHEMA_VERSION;
     stored.settings = stored.settings || { superAdminIdentityKey: "" };
     stored.users = (stored.users || []).map((user) =>
@@ -94,6 +122,7 @@ function migrateState(stored) {
       ? stored.groupApplications
       : [];
     normalizeTaskState(stored);
+    normalizeTeamState(stored);
     return { state: stored, changed: true };
   }
   return { state: createInitialState(), changed: true };
@@ -152,6 +181,7 @@ function readRaw() {
   const migration = migrateState(stored);
   stored = migration.state;
   normalizeTaskState(stored);
+  normalizeTeamState(stored);
   const changed = ensureSuperAdmin(stored) || migration.changed;
   memoryState = clone(stored);
   if (changed && canUseStorage()) {
@@ -183,7 +213,7 @@ function now() {
 }
 
 function today() {
-  return new Date().toISOString().slice(0, 10);
+  return new Date(Date.now() + 8 * 60 * 60 * 1000).toISOString().slice(0, 10);
 }
 
 function findUser(state, userId) {
@@ -199,6 +229,14 @@ function requireKnownUser(state, userId) {
 function requireAdminUser(state, userId) {
   const user = requireKnownUser(state, userId);
   if (!isAdminRole(user.role)) throw new Error("仅管理员可执行此操作");
+  return user;
+}
+
+function requireSuperAdminUser(state, userId) {
+  const user = requireKnownUser(state, userId);
+  if (user.role !== ROLES.SUPER_ADMIN) {
+    throw new Error("仅最高管理员可执行此操作");
+  }
   return user;
 }
 
@@ -237,7 +275,7 @@ function canManageGroupTasks(state, user, groupId) {
 }
 
 function canAccessTask(state, user, task) {
-  if (!task || task.status !== "published") return false;
+  if (!task || !["published", "closed"].includes(task.status)) return false;
   if ((task.scope || "global") === "global") return true;
   const group = findGroup(state, task.groupId);
   return isAdminRole(user.role) || Boolean(
@@ -252,7 +290,12 @@ function canManageTask(state, user, task) {
 }
 
 function automaticTaskCompletion(task, userId) {
-  if (!task || task.completionRule !== "auto" || !task.autoCompleteAt) return null;
+  if (
+    !task ||
+    task.status !== "published" ||
+    task.completionRule !== "auto" ||
+    !task.autoCompleteAt
+  ) return null;
   const completeAt = new Date(task.autoCompleteAt).getTime();
   if (!Number.isFinite(completeAt) || Date.now() < completeAt) return null;
   return {
@@ -503,6 +546,14 @@ function uploadAvatar(tempFilePath) {
 
 function resolveAvatarUrl(avatarUrl) {
   return Promise.resolve(String(avatarUrl || ""));
+}
+
+function getCachedAvatarUrl(avatarUrl) {
+  return String(avatarUrl || "");
+}
+
+function refreshAvatarUrl(avatarUrl) {
+  return resolveAvatarUrl(avatarUrl);
 }
 
 function resolveAvatarUrls(users) {
@@ -818,9 +869,36 @@ function syncProjectStages(project, stages) {
   project.updatedAt = now();
 }
 
+function rebuildApprovedStageLedger(state, project, competition, actorUserId) {
+  state.pointLedger = state.pointLedger.filter(
+    (entry) => !(entry.projectId === project.id && entry.stageId),
+  );
+  project.stageStates.forEach((stageState) => {
+    if (stageState.status !== "approved") return;
+    const stage = competition.stages.find((item) => item.id === stageState.stageId);
+    if (!stage) return;
+    stageState.pointsAwarded = Number(stage.weight);
+    project.memberIds.forEach((memberId) => {
+      state.pointLedger.push({
+        id: [project.id, stage.id, memberId].join(":"),
+        userId: memberId,
+        amount: Number(stage.weight),
+        competitionId: competition.id,
+        projectId: project.id,
+        stageId: stage.id,
+        source: competition.title,
+        detail: `${stage.name}由最高管理员调整后重新计分`,
+        createdAt: now(),
+        approvedBy: actorUserId,
+        sourceType: "stage_super_admin_rebuild",
+      });
+    });
+  });
+}
+
 function saveCompetition(payload, actorUserId) {
   return mutate((state) => {
-    requireAdminUser(state, actorUserId);
+    const actor = requireAdminUser(state, actorUserId);
     const title = String(payload.title || "").trim();
     const description = String(payload.description || "").trim();
     const level = String(payload.level || "A").toUpperCase();
@@ -855,7 +933,7 @@ function saveCompetition(payload, actorUserId) {
       const relatedProjects = state.projects.filter(
         (project) => project.competitionId === existing.id,
       );
-      relatedProjects.forEach((project) => {
+      if (actor.role !== ROLES.SUPER_ADMIN) relatedProjects.forEach((project) => {
         project.stageStates
           .filter((stageState) => stageState.status === "approved")
           .forEach((stageState) => {
@@ -886,7 +964,12 @@ function saveCompetition(payload, actorUserId) {
         status: "published",
         updatedAt: now(),
       });
-      relatedProjects.forEach((project) => syncProjectStages(project, stages));
+      relatedProjects.forEach((project) => {
+        syncProjectStages(project, stages);
+        if (actor.role === ROLES.SUPER_ADMIN) {
+          rebuildApprovedStageLedger(state, project, existing, actorUserId);
+        }
+      });
       return existing;
     }
 
@@ -923,6 +1006,9 @@ function deleteCompetition(competitionId, actorUserId) {
     state.competitions.splice(index, 1);
     state.projects = state.projects.filter(
       (project) => project.competitionId !== competitionId,
+    );
+    state.teamInvitations = state.teamInvitations.filter(
+      (invitation) => invitation.competitionId !== competitionId,
     );
     state.pointLedger = state.pointLedger.filter(
       (entry) => entry.competitionId !== competitionId,
@@ -975,6 +1061,7 @@ function createProject(competition, userId, mode, teamCode) {
     mode,
     teamCode: teamCode || "",
     memberIds: [userId],
+    leaderId: mode === "team" ? userId : "",
     status: competition.stages.length ? "active" : "completed",
     activeStageId: competition.stages.length ? competition.stages[0].id : "",
     stageStates: competition.stages.map((stage, index) => ({
@@ -1001,6 +1088,54 @@ function createTeamCode(state) {
     }
   } while (state.projects.some((project) => project.teamCode === code));
   return code;
+}
+
+function createTeamInviteToken(state) {
+  let token = "";
+  do {
+    token = [
+      Date.now().toString(36),
+      Math.random().toString(36).slice(2, 12),
+      Math.random().toString(36).slice(2, 12),
+    ].join("");
+  } while (state.teamInvitations.some((invitation) => invitation.token === token));
+  return token;
+}
+
+function projectHasStarted(project) {
+  return project.stageStates.some((stageState) =>
+    ["submitted", "rejected", "approved"].includes(stageState.status),
+  );
+}
+
+function requireTeamProject(state, projectId) {
+  const project = state.projects.find((item) => item.id === String(projectId || ""));
+  if (!project || project.mode !== "team") throw new Error("队伍不存在");
+  return project;
+}
+
+function requireTeamLeader(state, projectId, userId) {
+  const user = requireKnownUser(state, userId);
+  const project = requireTeamProject(state, projectId);
+  if (project.leaderId !== user.id) throw new Error("仅队长可以邀请成员");
+  return { user, project };
+}
+
+function addUserToTeam(state, project, userId) {
+  requireKnownUser(state, userId);
+  const existing = findProjectForUser(state, project.competitionId, userId);
+  if (existing) {
+    if (existing.id === project.id) return;
+    throw new Error("你已经通过其他项目参与本比赛");
+  }
+  if (project.memberIds.length >= MAX_TEAM_SIZE) {
+    throw new Error(`队伍最多${MAX_TEAM_SIZE}人`);
+  }
+  if (projectHasStarted(project)) {
+    throw new Error("该队伍已开始提交材料，不能再加入");
+  }
+  project.memberIds.push(userId);
+  project.updatedAt = now();
 }
 
 function joinCompetitionIndividually(competitionId, userId) {
@@ -1032,6 +1167,110 @@ function createCompetitionTeam(competitionId, userId) {
   });
 }
 
+function convertIndividualToTeam(competitionId, userId) {
+  return mutate((state) => {
+    requireKnownUser(state, userId);
+    const competition = state.competitions.find((item) => item.id === competitionId);
+    if (!competition || competition.status !== "published") {
+      throw new Error("比赛不存在或尚未发布");
+    }
+    if (competition.participationMode === "individual") {
+      throw new Error("该比赛仅支持个人参与");
+    }
+    const project = findProjectForUser(state, competitionId, userId);
+    if (!project || project.mode !== "individual") {
+      throw new Error("当前不是可转换的个人项目");
+    }
+    if (projectHasStarted(project)) {
+      throw new Error("项目已开始提交材料，不能再转换参与方式");
+    }
+    project.mode = "team";
+    project.teamCode = createTeamCode(state);
+    project.leaderId = userId;
+    project.updatedAt = now();
+    return project;
+  });
+}
+
+function createDirectTeamInvite(projectId, targetUserId, actorUserId) {
+  return mutate((state) => {
+    const context = requireTeamLeader(state, projectId, actorUserId);
+    const project = context.project;
+    if (projectHasStarted(project)) {
+      throw new Error("队伍已开始提交材料，不能继续邀请成员");
+    }
+    const target = requireKnownUser(state, targetUserId);
+    if (target.id === actorUserId) throw new Error("不能邀请自己");
+    if (findProjectForUser(state, project.competitionId, target.id)) {
+      throw new Error("该成员已经参与本比赛");
+    }
+    const createdAt = now();
+    const expiresAt = new Date(
+      new Date(createdAt).getTime() + TEAM_DIRECT_INVITE_TTL_MS,
+    ).toISOString();
+    let invitation = state.teamInvitations.find((item) =>
+      item.kind === "direct" && item.projectId === project.id &&
+      item.invitedUserId === target.id && item.status === "pending",
+    );
+    if (invitation) {
+      invitation.createdAt = createdAt;
+      invitation.expiresAt = expiresAt;
+      invitation.inviterId = actorUserId;
+    } else {
+      invitation = {
+        id: createId("team-invite"),
+        token: "",
+        kind: "direct",
+        competitionId: project.competitionId,
+        projectId: project.id,
+        inviterId: actorUserId,
+        invitedUserId: target.id,
+        status: "pending",
+        acceptedUserIds: [],
+        createdAt,
+        expiresAt,
+        respondedAt: "",
+      };
+      state.teamInvitations.push(invitation);
+    }
+    return invitation;
+  });
+}
+
+function createTeamShareInvite(projectId, actorUserId) {
+  return mutate((state) => {
+    const context = requireTeamLeader(state, projectId, actorUserId);
+    const project = context.project;
+    if (projectHasStarted(project)) {
+      throw new Error("队伍已开始提交材料，不能继续邀请成员");
+    }
+    const createdAt = now();
+    const expiresAt = new Date(
+      new Date(createdAt).getTime() + TEAM_SHARE_INVITE_TTL_MS,
+    ).toISOString();
+    state.teamInvitations.forEach((invitation) => {
+      if (invitation.kind === "share" && invitation.projectId === project.id &&
+          invitation.status === "pending") invitation.status = "expired";
+    });
+    const invitation = {
+      id: createId("team-share"),
+      token: createTeamInviteToken(state),
+      kind: "share",
+      competitionId: project.competitionId,
+      projectId: project.id,
+      inviterId: actorUserId,
+      invitedUserId: "",
+      status: "pending",
+      acceptedUserIds: [],
+      createdAt,
+      expiresAt,
+      respondedAt: "",
+    };
+    state.teamInvitations.push(invitation);
+    return invitation;
+  });
+}
+
 function joinCompetitionTeam(competitionId, userId, teamCode) {
   const normalizedCode = String(teamCode || "").trim().toUpperCase();
   if (!normalizedCode) throw new Error("请输入组队码");
@@ -1045,14 +1284,107 @@ function joinCompetitionTeam(competitionId, userId, teamCode) {
         item.teamCode === normalizedCode,
     );
     if (!project) throw new Error("未找到对应队伍");
-    const hasStarted = project.stageStates.some((stageState) =>
-      ["submitted", "rejected", "approved"].includes(stageState.status),
-    );
-    if (hasStarted) throw new Error("该队伍已开始提交材料，不能再加入");
-    project.memberIds.push(userId);
-    project.updatedAt = now();
+    addUserToTeam(state, project, userId);
     return project;
   });
+}
+
+function acceptTeamInvite(payload, userId) {
+  const input = payload || {};
+  return mutate((state) => {
+    requireKnownUser(state, userId);
+    const invitation = state.teamInvitations.find((item) =>
+      input.invitationId
+        ? item.id === String(input.invitationId)
+        : Boolean(input.token && item.token === String(input.token)),
+    );
+    if (!invitation || invitation.status !== "pending") {
+      throw new Error("邀请不存在或已经失效");
+    }
+    if (new Date(invitation.expiresAt).getTime() <= Date.now()) {
+      invitation.status = "expired";
+      throw new Error("邀请已超过有效时间");
+    }
+    if (invitation.kind === "direct" && invitation.invitedUserId !== userId) {
+      throw new Error("该邀请不属于当前账号");
+    }
+    const project = requireTeamProject(state, invitation.projectId);
+    const competition = state.competitions.find(
+      (item) => item.id === project.competitionId,
+    );
+    if (!competition || competition.status !== "published") {
+      throw new Error("比赛不存在或已经下线");
+    }
+    if (today() > competition.endDate) throw new Error("比赛已经结束");
+    addUserToTeam(state, project, userId);
+    invitation.respondedAt = now();
+    if (invitation.kind === "direct") invitation.status = "accepted";
+    else if (!invitation.acceptedUserIds.includes(userId)) {
+      invitation.acceptedUserIds.push(userId);
+    }
+    return project;
+  });
+}
+
+function declineTeamInvite(invitationId, userId) {
+  return mutate((state) => {
+    requireKnownUser(state, userId);
+    const invitation = state.teamInvitations.find(
+      (item) => item.id === invitationId,
+    );
+    if (!invitation || invitation.kind !== "direct" ||
+        invitation.invitedUserId !== userId || invitation.status !== "pending") {
+      throw new Error("待处理邀请不存在");
+    }
+    invitation.status = "declined";
+    invitation.respondedAt = now();
+    return invitation;
+  });
+}
+
+function leaveCompetitionTeam(projectId, userId) {
+  return mutate((state) => {
+    requireKnownUser(state, userId);
+    const project = requireTeamProject(state, projectId);
+    if (!project.memberIds.includes(userId)) throw new Error("你不是该队伍成员");
+    const removedPoints = state.pointLedger
+      .filter((entry) => entry.projectId === project.id && entry.userId === userId)
+      .reduce((sum, entry) => sum + Number(entry.amount || 0), 0);
+    state.pointLedger = state.pointLedger.filter(
+      (entry) => !(entry.projectId === project.id && entry.userId === userId),
+    );
+    project.memberIds = project.memberIds.filter((memberId) => memberId !== userId);
+    state.teamInvitations = state.teamInvitations.filter((invitation) =>
+      !(invitation.projectId === project.id && invitation.invitedUserId === userId &&
+        invitation.status === "pending"),
+    );
+    if (!project.memberIds.length) {
+      state.projects = state.projects.filter((item) => item.id !== project.id);
+      state.teamInvitations = state.teamInvitations.filter(
+        (invitation) => invitation.projectId !== project.id,
+      );
+    } else {
+      if (project.leaderId === userId) project.leaderId = project.memberIds[0];
+      project.updatedAt = now();
+    }
+    return {
+      projectId,
+      competitionId: project.competitionId,
+      removedPoints,
+      projectRemoved: project.memberIds.length === 0,
+    };
+  });
+}
+
+function listTeamInvitations(competitionId, userId) {
+  const state = readRaw();
+  return clone(state.teamInvitations.filter((invitation) => {
+    if (competitionId && invitation.competitionId !== competitionId) return false;
+    const project = state.projects.find((item) => item.id === invitation.projectId);
+    return invitation.invitedUserId === userId || Boolean(
+      project && project.leaderId === userId,
+    );
+  }));
 }
 
 function getProject(projectId) {
@@ -1231,6 +1563,86 @@ function reviewStage(projectId, stageId, actorUserId, action, comment) {
   });
 }
 
+function forceProjectStage(projectId, targetStageId, actorUserId) {
+  return mutate((state) => {
+    requireSuperAdminUser(state, actorUserId);
+    const project = state.projects.find((item) => item.id === projectId);
+    if (!project) throw new Error("项目不存在");
+    const competition = state.competitions.find(
+      (item) => item.id === project.competitionId,
+    );
+    if (!competition) throw new Error("比赛不存在");
+    const targetIndex = targetStageId === "__completed__"
+      ? competition.stages.length
+      : competition.stages.findIndex((stage) => stage.id === targetStageId);
+    if (targetIndex < 0) throw new Error("目标节点不存在");
+    const forcedAt = now();
+    state.pointLedger = state.pointLedger.filter(
+      (entry) => !(entry.projectId === project.id && entry.stageId),
+    );
+    project.stageStates = competition.stages.map((stage, index) => {
+      const previous = project.stageStates.find((item) => item.stageId === stage.id) || {
+        stageId: stage.id,
+        material: null,
+        reviewComment: "",
+        reviewHistory: [],
+        pointsAwarded: 0,
+      };
+      const stageState = Object.assign({}, previous, {
+        reviewHistory: Array.isArray(previous.reviewHistory)
+          ? previous.reviewHistory.slice()
+          : [],
+      });
+      if (index < targetIndex) {
+        stageState.status = "approved";
+        stageState.reviewComment = "最高管理员强制调度：此前节点视为完成";
+        stageState.reviewedBy = actorUserId;
+        stageState.reviewedAt = forcedAt;
+        stageState.approvedAt = forcedAt;
+        stageState.pointsAwarded = Number(stage.weight);
+        stageState.reviewHistory.push({
+          action: "force_approve",
+          comment: stageState.reviewComment,
+          reviewedBy: actorUserId,
+          reviewedAt: forcedAt,
+        });
+        project.memberIds.forEach((memberId) => {
+          state.pointLedger.push({
+            id: [project.id, stage.id, memberId].join(":"),
+            userId: memberId,
+            amount: Number(stage.weight),
+            competitionId: competition.id,
+            projectId: project.id,
+            stageId: stage.id,
+            source: competition.title,
+            detail: `${stage.name}由最高管理员强制完成`,
+            createdAt: forcedAt,
+            approvedBy: actorUserId,
+            sourceType: "stage_force_override",
+          });
+        });
+      } else if (index === targetIndex) {
+        stageState.status = "pending";
+        stageState.reviewComment = "最高管理员已将项目调度至本节点";
+        stageState.pointsAwarded = 0;
+        delete stageState.approvedAt;
+      } else {
+        stageState.status = "locked";
+        stageState.reviewComment = "";
+        stageState.pointsAwarded = 0;
+        delete stageState.approvedAt;
+      }
+      return stageState;
+    });
+    project.activeStageId = targetIndex < competition.stages.length
+      ? competition.stages[targetIndex].id
+      : "";
+    project.status = project.activeStageId ? "active" : "completed";
+    project.updatedAt = forcedAt;
+    return project;
+  });
+}
+
 function saveTask(payload, actorUserId) {
   return mutate((state) => {
     const actor = requireKnownUser(state, actorUserId);
@@ -1267,6 +1679,9 @@ function saveTask(payload, actorUserId) {
       }
     } else {
       throw new Error("任务范围无效");
+    }
+    if (existing && existing.status !== "published") {
+      throw new Error("仅进行中的任务可以编辑");
     }
     const completionRule = String(payload.completionRule || "read");
     if (!TASK_COMPLETION_RULES.includes(completionRule)) {
@@ -1343,6 +1758,115 @@ function saveTask(payload, actorUserId) {
   });
 }
 
+function changeTaskStatus(taskId, status, actorUserId) {
+  return mutate((state) => {
+    const actor = requireKnownUser(state, actorUserId);
+    const task = state.tasks.find((item) => item.id === String(taskId || ""));
+    if (!task || !canManageTask(state, actor, task)) {
+      throw new Error("你无权管理该任务");
+    }
+    const targetStatus = String(status || "");
+    if (!["closed", "withdrawn"].includes(targetStatus)) {
+      throw new Error("任务状态操作无效");
+    }
+    const currentStatus = task.status || "published";
+    if (currentStatus === "withdrawn") throw new Error("任务已经撤销");
+    if (targetStatus === "closed" && currentStatus !== "published") {
+      throw new Error("仅进行中的任务可以关闭");
+    }
+
+    const changedAt = now();
+    let affectedUserCount = 0;
+    let completionRecordCount = 0;
+    let reversedPoints = 0;
+    if (targetStatus === "withdrawn") {
+      const completions = state.taskCompletions.filter(
+        (completion) => completion.taskId === task.id,
+      );
+      const affectedUserIds = new Set(
+        completions.map((completion) => completion.userId).filter(Boolean),
+      );
+      const configuredPoints = Number(task.points || 0);
+      task.points = 0;
+      completions.forEach((completion) => {
+        const difference = revalueTaskCompletionPoints(
+          state,
+          task,
+          completion,
+          actor.id,
+          "任务已撤销，冲销原任务积分",
+        );
+        reversedPoints += Math.max(0, -difference);
+      });
+      task.points = configuredPoints;
+      affectedUserCount = affectedUserIds.size;
+      completionRecordCount = completions.length;
+      task.withdrawnAt = changedAt;
+      task.withdrawnBy = actor.id;
+    } else {
+      task.closedAt = changedAt;
+      task.closedBy = actor.id;
+    }
+    task.status = targetStatus;
+    task.updatedAt = changedAt;
+    return {
+      taskId: task.id,
+      status: task.status,
+      affectedUserCount,
+      completionRecordCount,
+      reversedPoints,
+    };
+  });
+}
+
+function deleteTask(taskId, actorUserId) {
+  return mutate((state) => {
+    requireAdminUser(state, actorUserId);
+    const normalizedTaskId = String(taskId || "");
+    const task = state.tasks.find((item) => item.id === normalizedTaskId);
+    if (!task) throw new Error("任务不存在");
+    if (task.status !== "withdrawn") {
+      throw new Error("请先撤销任务，再执行永久删除");
+    }
+
+    const completions = state.taskCompletions.filter(
+      (completion) => completion.taskId === normalizedTaskId,
+    );
+    const affectedUserCount = new Set(
+      completions.map((completion) => completion.userId).filter(Boolean),
+    ).size;
+    const pointLedgerRecordCount = state.pointLedger.filter(
+      (entry) => entry.taskId === normalizedTaskId,
+    ).length;
+
+    state.tasks = state.tasks.filter((item) => item.id !== normalizedTaskId);
+    state.taskCompletions = state.taskCompletions.filter(
+      (completion) => completion.taskId !== normalizedTaskId,
+    );
+    state.pointLedger = state.pointLedger.filter(
+      (entry) => entry.taskId !== normalizedTaskId,
+    );
+
+    return {
+      taskId: normalizedTaskId,
+      affectedUserCount,
+      completionRecordCount: completions.length,
+      pointLedgerRecordCount,
+      auditRecordCount: 0,
+    };
+  });
+}
+
+function requireActiveTask(task) {
+  if (!task || task.status !== "published") {
+    throw new Error(
+      task && task.status === "closed"
+        ? "任务已关闭，不能继续操作"
+        : "任务已撤销，不能继续操作",
+    );
+  }
+}
+
 function listTasks(userId) {
   const state = readRaw();
   if (settleAutomaticTasks(state)) writeRaw(state);
@@ -1352,7 +1876,9 @@ function listTasks(userId) {
     if (completion.userId === userId) map[completion.taskId] = completion;
     return map;
   }, Object.create(null));
-  return state.tasks.filter((task) => canAccessTask(state, user, task)).map((task) => {
+  return state.tasks.filter(
+    (task) => canAccessTask(state, user, task) || canManageTask(state, user, task),
+  ).map((task) => {
     const completion = completionsByTaskId[task.id] ||
       automaticTaskCompletion(task, userId);
     return Object.assign({}, task, {
@@ -1402,6 +1928,7 @@ function confirmTaskRead(taskId, userId) {
     if (!task || !canAccessTask(state, user, task)) {
       throw new Error("任务不存在或你无权访问");
     }
+    requireActiveTask(task);
     if ((task.completionRule || "read") !== "read") {
       throw new Error("该任务不能通过阅读确认完成");
     }
@@ -1425,6 +1952,7 @@ function submitTask(taskId, payload, userId) {
     if (!task || !canAccessTask(state, user, task)) {
       throw new Error("任务不存在或你无权访问");
     }
+    requireActiveTask(task);
     if (!["submission", "review"].includes(task.completionRule)) {
       throw new Error("该任务不需要提交材料");
     }
@@ -1474,6 +2002,7 @@ function reviewTaskSubmission(taskId, targetUserId, action, comment, actorUserId
     if (!task || !canManageTask(state, actor, task)) {
       throw new Error("你无权审核该任务");
     }
+    if (task.status === "withdrawn") throw new Error("任务已撤销，不能继续审核");
     if (task.completionRule !== "review") throw new Error("该任务不需要审核");
     const completion = state.taskCompletions.find(
       (item) => item.taskId === taskId && item.userId === targetUserId,
@@ -1529,6 +2058,7 @@ function toggleTaskCompletion(taskId, userId) {
     if (!task || !canAccessTask(state, user, task)) {
       throw new Error("任务不存在或你无权访问");
     }
+    requireActiveTask(task);
     if ((task.completionRule || "read") !== "read") {
       throw new Error("请进入任务详情按要求完成");
     }
@@ -1620,8 +2150,14 @@ function adjustUserPoints(userId, amount, reason, actorUserId) {
 function getPointDetails(userId) {
   const state = readRaw();
   return state.pointLedger
-    .filter((entry) => entry.userId === userId)
-    .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+    .map((entry, index) => ({ entry, index }))
+    .filter((item) => item.entry.userId === userId)
+    .sort((a, b) =>
+      String(b.entry.createdAt || "").localeCompare(
+        String(a.entry.createdAt || ""),
+      ) || b.index - a.index,
+    )
+    .map((item) => item.entry);
 }
 
 function getPendingReviewCount() {
@@ -1669,7 +2205,14 @@ module.exports = {
   getCompetition,
   joinCompetitionIndividually,
   createCompetitionTeam,
+  convertIndividualToTeam,
   joinCompetitionTeam,
+  createDirectTeamInvite,
+  createTeamShareInvite,
+  acceptTeamInvite,
+  declineTeamInvite,
+  leaveCompetitionTeam,
+  listTeamInvitations,
   getProject,
   getUserProjectForCompetition,
   listProjectsForUser,
@@ -1680,7 +2223,10 @@ module.exports = {
   listCompetitionParticipants,
   submitStage,
   reviewStage,
+  forceProjectStage,
   saveTask,
+  changeTaskStatus,
+  deleteTask,
   getTask,
   getTaskCompletion,
   listTasks,
@@ -1696,6 +2242,8 @@ module.exports = {
   uploadAvatar,
   resolveAvatarUrl,
   resolveAvatarUrls,
+  getCachedAvatarUrl,
+  refreshAvatarUrl,
   resetLocalData,
   __getState: readRaw,
 };

@@ -18,7 +18,12 @@
     "pages/groups/index",
     "pages/group-detail/index",
     "pages/group-form/index",
-    "pages/attendance-rules/index"
+    "pages/attendance-rules/index",
+    "pages/notices/index",
+    "pages/notice-form/index",
+    "pages/attendance/index",
+    "pages/audit-logs/index",
+    "pages/system-health/index"
   ],
   "window": {
     "backgroundColor": "#F7FBFF",

@@ -3,17 +3,14 @@ const { isAdminRole } = require("../config/auth");
 
 async function getViewer(options) {
   const config = options || {};
-  const cachedUser = store.getCurrentUser();
-  if (cachedUser && !config.force) {
-    store.sync({ maxAgeMs: 15000 }).catch((error) => {
-      console.warn("后台数据同步失败", error);
-    });
-    return cachedUser;
-  }
   try {
+    // 短时间切换 Tab 复用刚取得的签名快照；所有写操作仍会立即替换本地状态。
     await store.sync(config.force ? { force: true } : { maxAgeMs: 15000 });
   } catch (error) {
     console.warn("访客数据同步失败", error);
+    // 无法向云端核验当前微信身份时，不继续展示磁盘中可能属于上一微信账号的私有快照。
+    if (store.fallbackToPublicSnapshot) store.fallbackToPublicSnapshot();
+    return null;
   }
   return store.getCurrentUser();
 }
@@ -40,7 +37,20 @@ function showLoginGate() {
 
 async function requireUser() {
   const user = await getViewer();
-  if (user) return user;
+  if (user && (!user.status || user.status === "active")) return user;
+  if (user) {
+    const messages = {
+      pending: "成员申请正在等待管理员审核。审核通过前仍可浏览公开内容。",
+      suspended: "当前成员身份已暂停，请联系管理员。",
+      archived: "当前成员身份已归档，请联系管理员恢复。",
+    };
+    wx.showModal({
+      title: user.status === "pending" ? "等待成员审核" : "当前账号不可操作",
+      content: messages[user.status] || "当前成员身份不可操作，请联系管理员。",
+      showCancel: false,
+    });
+    return null;
+  }
   return showLoginGate();
 }
 

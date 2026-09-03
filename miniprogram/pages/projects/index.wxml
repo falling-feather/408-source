@@ -14,7 +14,7 @@
     <button
       wx:for="{{projects}}"
       wx:key="id"
-      class="project-row"
+      class="full-width-control project-row"
       data-id="{{item.id}}"
       bindtap="openProject"
     >

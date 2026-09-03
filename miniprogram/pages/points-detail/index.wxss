@@ -20,3 +20,7 @@
 .detail-points-negative {
   color: #d92d20;
 }
+
+.load-more {
+  margin: 20rpx 0 0 !important;
+}

@@ -54,30 +54,36 @@
       </view>
       <button class="section-link" bindtap="addStage">添加节点</button>
     </view>
-    <view wx:for="{{stages}}" wx:key="id" class="stage-edit-row">
-      <text class="stage-order">{{index + 1}}</text>
-      <input
-        class="field stage-name-input"
-        value="{{item.name}}"
-        placeholder="节点名称"
-        data-index="{{index}}"
-        data-field="name"
-        bindinput="onStageInput"
-      />
-      <input
-        class="field stage-weight-input"
-        type="digit"
-        value="{{item.weight}}"
-        placeholder="权值"
-        data-index="{{index}}"
-        data-field="weight"
-        bindinput="onStageInput"
-      />
-      <button class="remove-stage" data-index="{{index}}" bindtap="removeStage">删除</button>
+    <view wx:for="{{stages}}" wx:key="id" class="stage-edit-item">
+      <view class="stage-edit-row">
+        <text class="stage-order">{{index + 1}}</text>
+        <input
+          class="field stage-name-input"
+          value="{{item.name}}"
+          placeholder="节点名称"
+          data-index="{{index}}"
+          data-field="name"
+          bindinput="onStageInput"
+        />
+        <input
+          class="field stage-weight-input"
+          type="digit"
+          value="{{item.weight}}"
+          placeholder="权值"
+          data-index="{{index}}"
+          data-field="weight"
+          bindinput="onStageInput"
+        />
+        <button class="remove-stage" data-index="{{index}}" bindtap="removeStage">删除</button>
+      </view>
+      <picker class="stage-policy-picker" range="{{stagePolicies}}" range-key="label" value="{{item.policyIndex}}" data-index="{{index}}" bindchange="onStagePolicyChange">
+        <view class="field-picker stage-policy-field">完成方式：{{stagePolicies[item.policyIndex].label}}</view>
+      </picker>
+      <textarea class="textarea stage-instructions" value="{{item.instructions}}" maxlength="1000" placeholder="节点说明、线下完成条件或材料要求（可选）" data-index="{{index}}" data-field="instructions" bindinput="onStageInput" />
     </view>
   </view>
 
   <view class="form-actions">
-    <button class="btn btn-primary" bindtap="saveCompetition">发布并保存</button>
+    <button class="btn btn-primary full-width-control" bindtap="saveCompetition">发布并保存</button>
   </view>
 </view>

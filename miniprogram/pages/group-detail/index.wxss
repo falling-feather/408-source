@@ -59,8 +59,9 @@
 
 .assignment-picker,
 .leader-picker {
+  width: 0;
   min-width: 0;
-  flex: 1;
+  flex: 1 1 auto;
 }
 
 .assignment-button {
@@ -106,11 +107,11 @@
 .task-open {
   display: flex;
   align-items: center;
-  width: 100%;
+  width: 0;
   min-width: 0;
   padding: 18rpx 0;
   gap: 16rpx;
-  flex: 1;
+  flex: 1 1 auto;
   text-align: left;
 }
 

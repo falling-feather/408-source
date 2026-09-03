@@ -29,6 +29,20 @@ const STATUS_META = {
   completed: { label: "已完成", tone: "success" },
 };
 
+const TASK_STATUS_META = {
+  published: { label: "进行中", tone: "primary", notice: "" },
+  closed: {
+    label: "已关闭",
+    tone: "muted",
+    notice: "任务已关闭，不再接受新的完成或材料提交；已有记录和积分保持不变。",
+  },
+  withdrawn: {
+    label: "已撤销",
+    tone: "danger",
+    notice: "任务已撤销，成员端不再显示；已发放的任务积分已经冲销，历史记录仅供管理员追溯。",
+  },
+};
+
 function presentMaterial(material, index) {
   return Object.assign({}, material, {
     index,
@@ -55,17 +69,28 @@ function presentCompletion(completion) {
 function uploadWithLimit(files, limit, uploader) {
   const results = new Array(files.length);
   let cursor = 0;
+  let firstError = null;
   async function worker() {
-    while (cursor < files.length) {
+    while (cursor < files.length && !firstError) {
       const index = cursor;
       cursor += 1;
-      results[index] = await uploader(files[index]);
+      try {
+        results[index] = await uploader(files[index]);
+      } catch (error) {
+        firstError = error;
+      }
     }
   }
   const workers = [];
   const count = Math.min(Math.max(1, limit), files.length);
   for (let index = 0; index < count; index += 1) workers.push(worker());
-  return Promise.all(workers).then(() => results);
+  return Promise.all(workers).then(() => {
+    if (firstError) {
+      firstError.uploadedFiles = results.filter(Boolean);
+      throw firstError;
+    }
+    return results;
+  });
 }
 
 Page({
@@ -78,7 +103,15 @@ Page({
     scopeText: "全局任务",
     statusText: "待完成",
     statusTone: "primary",
+    taskActive: true,
+    lifecycleNotice: "",
+    lifecycleNoticeDanger: false,
     canManage: false,
+    canEditTask: false,
+    canCloseTask: false,
+    canWithdrawTask: false,
+    canDeleteTask: false,
+    lifecycleDescription: "关闭会保留现有成果；撤销会移除任务并冲销任务积分。",
     canConfirmRead: false,
     canSubmit: false,
     selectedFiles: [],
@@ -91,6 +124,7 @@ Page({
     ready: false,
     submitting: false,
     reviewing: false,
+    lifecycleChanging: false,
   },
 
   onLoad(options) {
@@ -115,7 +149,12 @@ Page({
       ? presentCompletion(store.getTaskCompletion(task.id, user.id))
       : null;
     const completionStatus = completion ? completion.status : "pending";
-    const status = STATUS_META[completionStatus] || STATUS_META.pending;
+    const taskStatus = task.status || "published";
+    const taskStatusMeta = TASK_STATUS_META[taskStatus] || TASK_STATUS_META.published;
+    const taskActive = taskStatus === "published";
+    const status = taskActive
+      ? STATUS_META[completionStatus] || STATUS_META.pending
+      : taskStatusMeta;
     const rule = RULE_META[task.completionRule] || RULE_META.read;
     let submissions = [];
     if (canManage) {
@@ -143,12 +182,25 @@ Page({
         : "全局任务",
       statusText: user ? status.label : "浏览中",
       statusTone: user ? status.tone : "muted",
+      taskActive,
+      lifecycleNotice: taskStatusMeta.notice,
+      lifecycleNoticeDanger: taskStatus === "withdrawn",
       canManage,
+      canEditTask: canManage && taskActive,
+      canCloseTask: canManage && taskActive,
+      canWithdrawTask: canManage && taskStatus !== "withdrawn",
+      canDeleteTask: Boolean(
+        user && isAdminRole(user.role) && taskStatus === "withdrawn",
+      ),
+      lifecycleDescription: taskStatus === "withdrawn"
+        ? "永久删除会清空任务、完成与提交记录及关联积分流水，且无法恢复。"
+        : "关闭会保留现有成果；撤销会移除任务并冲销任务积分。",
       canConfirmRead: Boolean(
-        user && task.completionRule === "read" && completionStatus !== "completed",
+        user && taskActive && task.completionRule === "read" &&
+          completionStatus !== "completed",
       ),
       canSubmit: Boolean(
-        user && ["submission", "review"].includes(task.completionRule) &&
+        user && taskActive && ["submission", "review"].includes(task.completionRule) &&
         ["pending", "rejected"].includes(completionStatus),
       ),
       submissionNote: completion && completion.status === "rejected"
@@ -237,8 +289,9 @@ Page({
     }
     this.setData({ submitting: true });
     wx.showLoading({ title: "上传材料中" });
+    let uploaded = [];
     try {
-      const uploaded = await uploadWithLimit(
+      uploaded = await uploadWithLimit(
         this.data.selectedFiles,
         2,
         (file) => store.uploadTaskFile(file),
@@ -265,6 +318,12 @@ Page({
       this.setData({ selectedFiles: [], submissionNote: "" });
       await this.onShow();
     } catch (error) {
+      const orphanCandidates = uploaded.length
+        ? uploaded
+        : Array.isArray(error && error.uploadedFiles) ? error.uploadedFiles : [];
+      if (orphanCandidates.length && store.cleanupOrphanUploads) {
+        await store.cleanupOrphanUploads(orphanCandidates);
+      }
       wx.hideLoading();
       wx.showToast({ title: error.message, icon: "none" });
     } finally {
@@ -273,12 +332,133 @@ Page({
   },
 
   openTaskForm() {
+    if (!this.data.canEditTask) {
+      wx.showToast({ title: "仅进行中的任务可以编辑", icon: "none" });
+      return;
+    }
     const groupQuery = this.data.task.groupId
       ? `&groupId=${this.data.task.groupId}`
       : "";
     wx.navigateTo({
       url: `/pages/task-form/index?id=${this.data.taskId}${groupQuery}`,
     });
+  },
+
+  closeTask() {
+    if (this.data.lifecycleChanging || !this.data.canCloseTask) return;
+    wx.showModal({
+      title: "关闭任务",
+      content: "关闭后不再接受新的完成或材料提交；已有提交记录和已获得积分保持不变。确认关闭吗？",
+      confirmText: "确认关闭",
+      success: (result) => {
+        if (result.confirm) this.applyTaskStatus("closed");
+      },
+    });
+  },
+
+  async withdrawTask() {
+    if (this.data.lifecycleChanging || !this.data.canWithdrawTask) return;
+    if (!await requireUser()) return;
+    wx.showLoading({ title: "统计影响中" });
+    let submissions;
+    try {
+      submissions = await store.fetchTaskSubmissions(this.data.taskId);
+    } catch (error) {
+      wx.hideLoading();
+      wx.showToast({ title: error.message || "无法统计撤销影响", icon: "none" });
+      return;
+    }
+    wx.hideLoading();
+    const affectedUserCount = new Set(
+      submissions.map((item) => item.userId).filter(Boolean),
+    ).size;
+    const reversedPoints = submissions.reduce(
+      (sum, item) => sum + Math.max(0, Number(item.awardedPoints || 0)),
+      0,
+    );
+    wx.showModal({
+      title: "撤销任务",
+      content: `撤销后任务将从成员端移除，并冲销 ${affectedUserCount} 名成员共 ${reversedPoints} 分任务积分；提交记录会保留供审计。确认继续吗？`,
+      confirmText: "确认撤销",
+      confirmColor: "#d92d20",
+      success: (result) => {
+        if (result.confirm) this.applyTaskStatus("withdrawn");
+      },
+    });
+  },
+
+  async applyTaskStatus(status) {
+    if (this.data.lifecycleChanging) return;
+    const user = await requireUser();
+    if (!user) return;
+    this.setData({ lifecycleChanging: true });
+    wx.showLoading({ title: status === "closed" ? "正在关闭" : "正在撤销" });
+    try {
+      const result = await store.changeTaskStatus(this.data.taskId, status, user.id);
+      wx.hideLoading();
+      wx.showToast({
+        title: status === "closed"
+          ? "任务已关闭"
+          : `已撤销并冲销${Number(result.reversedPoints || 0)}分`,
+        icon: "none",
+      });
+      await this.onShow();
+    } catch (error) {
+      wx.hideLoading();
+      wx.showToast({ title: error.message, icon: "none" });
+    } finally {
+      this.setData({ lifecycleChanging: false });
+    }
+  },
+
+  async deleteTask() {
+    if (this.data.lifecycleChanging || !this.data.canDeleteTask) return;
+    if (!await requireUser()) return;
+    wx.showLoading({ title: "统计删除影响" });
+    let submissions;
+    try {
+      submissions = await store.fetchTaskSubmissions(this.data.taskId);
+    } catch (error) {
+      wx.hideLoading();
+      wx.showToast({ title: error.message || "无法统计删除影响", icon: "none" });
+      return;
+    }
+    wx.hideLoading();
+    const affectedUserCount = new Set(
+      submissions.map((item) => item.userId).filter(Boolean),
+    ).size;
+    wx.showModal({
+      title: "永久删除任务",
+      content: `本操作将永久删除任务“${this.data.task.title}”、${affectedUserCount} 名成员的 ${submissions.length} 条完成或提交记录，以及全部关联积分流水。删除后无法恢复，确认继续吗？`,
+      confirmText: "永久删除",
+      confirmColor: "#d92d20",
+      success: (result) => {
+        if (result.confirm) this.applyTaskDeletion();
+      },
+    });
+  },
+
+  async applyTaskDeletion() {
+    if (this.data.lifecycleChanging) return;
+    const user = await requireUser();
+    if (!user) return;
+    this.setData({ lifecycleChanging: true });
+    wx.showLoading({ title: "正在永久删除" });
+    try {
+      const result = await store.deleteTask(this.data.taskId, user.id);
+      wx.hideLoading();
+      wx.showToast({
+        title: `已删除${Number(result.completionRecordCount || 0)}条记录`,
+        icon: "none",
+      });
+      setTimeout(() => {
+        wx.switchTab({ url: "/pages/index/index" });
+      }, 700);
+    } catch (error) {
+      wx.hideLoading();
+      wx.showToast({ title: error.message, icon: "none" });
+      this.setData({ lifecycleChanging: false });
+    }
   },
 
   openReviewPanel(event) {

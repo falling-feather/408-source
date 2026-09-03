@@ -1,0 +1,21 @@
+<view class="page page-compact">
+  <view class="app-hero audit-hero">
+    <text class="page-heading">管理操作审计</text>
+    <text class="page-description">记录关键权限、积分、项目、任务、通知与打卡调整操作</text>
+  </view>
+  <view class="section audit-list-section">
+    <view class="section-header"><text class="section-title">最近记录</text><text class="divider-text">共 {{total}} 条</text></view>
+    <view wx:if="{{logs.length}}" class="list">
+      <view wx:for="{{logs}}" wx:key="id" class="audit-row">
+        <view class="audit-marker"></view>
+        <view class="list-main">
+          <view class="audit-title-line"><text class="list-title">{{item.actionLabel}}</text><text class="list-meta">{{item.timeText}}</text></view>
+          <text class="list-meta">操作人：{{item.actorName}} · 对象：{{item.targetLabel}}</text>
+          <text wx:if="{{item.summary}}" class="audit-summary">{{item.summary}}</text>
+        </view>
+      </view>
+    </view>
+    <view wx:else class="empty-state">暂无审计记录</view>
+    <button wx:if="{{hasMore}}" class="btn btn-secondary full-width-control load-more" loading="{{loading}}" bindtap="loadMore">加载更多</button>
+  </view>
+</view>

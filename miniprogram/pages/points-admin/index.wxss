@@ -21,8 +21,9 @@
 .member-picker-profile {
   display: flex;
   align-items: center;
+  width: 0;
   min-width: 0;
-  flex: 1;
+  flex: 1 1 auto;
   gap: 16rpx;
 }
 

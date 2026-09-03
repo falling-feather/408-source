@@ -1,0 +1,63 @@
+<view class="page page-compact">
+  <view class="app-hero notice-hero">
+    <view>
+      <text class="hero-title">通知中心</text>
+      <text class="hero-subtitle">{{unreadCount ? unreadCount + ' 条通知尚未阅读' : '所有通知均已阅读'}}</text>
+    </view>
+    <button wx:if="{{canPublish}}" class="compact-action" bindtap="openForm">发布</button>
+  </view>
+
+  <view class="section filter-section">
+    <view class="segmented-control">
+      <button class="segment {{!unreadOnly ? 'segment-active' : ''}}" bindtap="showAll">全部</button>
+      <button class="segment {{unreadOnly ? 'segment-active' : ''}}" bindtap="showUnread">未读 {{unreadCount}}</button>
+    </view>
+  </view>
+
+  <view wx:if="{{canSubscribe}}" class="section subscribe-section">
+    <view class="subscribe-copy list-main">
+      <text class="subscribe-title">微信通知提醒</text>
+      <text class="list-meta">微信要求成员主动授权；每次授权用于接收下一条提醒，站内通知不受影响。</text>
+    </view>
+    <button class="btn btn-secondary full-width-control subscribe-button" bindtap="subscribeNoticeMessages">开启下次微信提醒</button>
+  </view>
+
+  <view class="section notice-list-section">
+    <view wx:if="{{filteredNotices.length}}" class="list">
+      <button wx:for="{{filteredNotices}}" wx:key="id" class="notice-row full-width-control" data-id="{{item.id}}" bindtap="openNotice">
+        <view class="notice-dot {{item.unread ? 'notice-dot-unread' : ''}}"></view>
+        <view class="list-main">
+          <view class="notice-title-line">
+            <text class="badge badge-{{item.priorityTone}}">{{item.priorityLabel}}</text>
+            <text class="list-title notice-title">{{item.title}}</text>
+          </view>
+          <text class="list-meta">{{item.creatorName}} · {{item.publishText}}</text>
+          <text class="notice-preview">{{item.content}}</text>
+        </view>
+        <text class="chevron">›</text>
+      </button>
+    </view>
+    <view wx:else class="empty-state">{{unreadOnly ? '暂无未读通知' : '暂无通知'}}</view>
+  </view>
+</view>
+
+<view wx:if="{{selectedNotice}}" class="detail-mask" catchtap="closeDetail" catchtouchmove="noop">
+  <view class="detail-sheet" catchtap="noop">
+    <view class="detail-header">
+      <view class="list-main">
+        <text class="badge badge-{{selectedNotice.priorityTone}}">{{selectedNotice.priorityLabel}}</text>
+        <text class="detail-title">{{selectedNotice.title}}</text>
+        <text class="list-meta">{{selectedNotice.creatorName}} · {{selectedNotice.publishText}}</text>
+      </view>
+      <button class="detail-close" bindtap="closeDetail">关闭</button>
+    </view>
+    <scroll-view class="detail-content" scroll-y>
+      <text class="detail-copy">{{selectedNotice.content}}</text>
+      <text wx:if="{{selectedNotice.manageable}}" class="read-summary">已读 {{selectedNotice.readCount || 0}} / {{selectedNotice.recipientCount || 0}}</text>
+    </scroll-view>
+    <view wx:if="{{selectedNotice.manageable && selectedNotice.status !== 'revoked'}}" class="detail-actions">
+      <button class="btn btn-secondary" data-id="{{selectedNotice.id}}" bindtap="openForm">编辑</button>
+      <button class="btn btn-danger" bindtap="revokeSelected">撤回</button>
+    </view>
+  </view>
+</view>

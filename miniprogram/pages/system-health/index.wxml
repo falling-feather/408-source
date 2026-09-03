@@ -1,0 +1,84 @@
+<view class="page page-compact health-page">
+  <view wx:if="{{loading && !health}}" class="section empty-state">正在检查云端状态…</view>
+  <view wx:elif="{{error}}" class="section error-card">
+    <text class="error-title">检查失败</text>
+    <text class="list-meta">{{error}}</text>
+    <button class="btn btn-primary full-width-control retry-button" bindtap="refresh">重新检查</button>
+  </view>
+
+  <block wx:elif="{{health}}">
+    <view class="app-hero health-hero">
+      <view class="list-main">
+        <text class="hero-eyebrow">云端运行状态</text>
+        <text class="hero-title">{{health.statusLabel}}</text>
+        <text class="hero-subtitle">数据版本 {{health.stateVersion}} · Schema {{health.schemaVersion}}</text>
+      </view>
+      <text class="health-status health-status-{{health.statusTone}}">{{health.statusLabel}}</text>
+    </view>
+
+    <view class="section">
+      <view class="section-header">
+        <text class="section-title">工作区容量</text>
+        <text class="section-meta">{{health.usagePercent}}%</text>
+      </view>
+      <text class="capacity-value">{{health.documentSizeText}} / {{health.documentLimitText}}</text>
+      <view class="capacity-track">
+        <view class="capacity-fill capacity-fill-{{health.statusTone}}" style="width: {{health.usageBarWidth}};"></view>
+      </view>
+      <text class="list-meta">工作区当前采用单文档原子写入；达到 50% 后应优先拆分高增长历史数据。</text>
+    </view>
+
+    <view class="section">
+      <view class="section-header">
+        <text class="section-title">关键保障</text>
+      </view>
+      <view class="guard-row">
+        <view class="list-main">
+          <text class="list-title">打卡清理定时器</text>
+          <text class="list-meta">最近验证：{{health.timerVerifiedText}}</text>
+        </view>
+        <text class="guard-state {{health.timerReady ? 'guard-state-ok' : 'guard-state-danger'}}">{{health.timerReady ? '正常' : '异常'}}</text>
+      </view>
+      <view class="guard-row">
+        <view class="list-main">
+          <text class="list-title">最高管理员绑定</text>
+          <text class="list-meta">环境变量保护：{{health.superAdminBootstrapConfigured ? '已配置' : '未配置'}}</text>
+        </view>
+        <text class="guard-state {{health.superAdminBound ? 'guard-state-ok' : 'guard-state-danger'}}">{{health.superAdminBound ? '已绑定' : '未绑定'}}</text>
+      </view>
+      <view class="guard-row">
+        <view class="list-main">
+          <text class="list-title">微信订阅提醒</text>
+          <text class="list-meta">通知与组队模板需分别配置</text>
+        </view>
+        <text class="guard-state {{health.noticeTemplateConfigured && health.teamInviteTemplateConfigured ? 'guard-state-ok' : 'guard-state-warning'}}">{{health.noticeTemplateConfigured && health.teamInviteTemplateConfigured ? '完整' : '待配置'}}</text>
+      </view>
+    </view>
+
+    <view class="section">
+      <view class="section-header">
+        <text class="section-title">数据概览</text>
+        <text class="section-meta">更新 {{health.updatedText}}</text>
+      </view>
+      <view class="metrics-grid">
+        <view wx:for="{{health.metrics}}" wx:key="key" class="metric-card">
+          <text class="metric-value">{{item.value}}</text>
+          <text class="metric-label">{{item.label}}</text>
+        </view>
+      </view>
+    </view>
+
+    <view class="section">
+      <view class="section-header">
+        <text class="section-title">检查结论</text>
+      </view>
+      <view class="recommendation-list">
+        <view wx:for="{{health.recommendations}}" wx:key="*this" class="recommendation-row">
+          <text class="recommendation-dot">•</text>
+          <text class="recommendation-copy">{{item}}</text>
+        </view>
+      </view>
+      <button class="btn btn-primary full-width-control refresh-button" loading="{{loading}}" bindtap="refresh">刷新系统状态</button>
+    </view>
+  </block>
+</view>

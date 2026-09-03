@@ -1,7 +1,7 @@
 <view class="page page-compact">
   <view class="workspace-header app-hero">
     <view wx:if="{{user}}" class="identity-row">
-      <view wx:if="{{avatarDisplayUrl}}" class="avatar home-avatar-image-wrap"><image class="home-avatar-image" src="{{avatarDisplayUrl}}" mode="aspectFill" /></view>
+      <view wx:if="{{avatarDisplayUrl}}" class="avatar home-avatar-image-wrap"><image class="home-avatar-image" src="{{avatarDisplayUrl}}" mode="aspectFill" binderror="onAvatarError" /></view>
       <view wx:else class="avatar">{{avatarText}}</view>
       <view class="identity-main">
         <text class="identity-name">{{user.nickname}}</text>
@@ -28,11 +28,42 @@
         <text class="section-title">位置打卡</text>
         <text class="attendance-summary">{{attendanceSummaryText}}</text>
       </view>
-      <button class="btn btn-primary attendance-button" disabled="{{attendanceButtonDisabled}}" bindtap="handleAttendance">{{attendanceButtonText}}</button>
+      <button class="btn btn-primary full-width-control attendance-button" loading="{{attendanceBusy}}" disabled="{{attendanceButtonDisabled}}" bindtap="handleAttendance">{{attendanceButtonText}}</button>
     </view>
   </view>
 
   <view class="workspace-grid">
+  <view wx:if="{{notices.length}}" class="section home-notice-section">
+    <view class="section-header">
+      <view class="notice-heading">
+        <text class="section-title">实验室通知</text>
+        <text wx:if="{{unreadNoticeCount}}" class="badge badge-primary">{{unreadNoticeCount}} 未读</text>
+      </view>
+      <button class="section-link" bindtap="openNotices">查看全部</button>
+    </view>
+    <button class="home-notice-row full-width-control" bindtap="openNotices">
+      <view class="list-main">
+        <text class="list-title">{{notices[0].title}}</text>
+        <text class="list-meta">{{notices[0].creatorName}} · {{notices[0].content}}</text>
+      </view>
+      <text class="chevron">›</text>
+    </button>
+  </view>
+  <view wx:if="{{teamInvitations.length}}" class="section invitation-home-section">
+    <view class="section-header">
+      <text class="section-title">组队邀请</text>
+      <text class="badge badge-warning">{{teamInvitations.length}} 条待处理</text>
+    </view>
+    <view class="list">
+      <button wx:for="{{teamInvitations}}" wx:key="id" class="list-row" data-id="{{item.competitionId}}" bindtap="openCompetition">
+        <view class="list-main">
+          <text class="list-title">{{item.inviterName}} 邀请你加入队伍</text>
+          <text class="list-meta">{{item.competitionTitle}}</text>
+        </view>
+        <text class="chevron">›</text>
+      </button>
+    </view>
+  </view>
   <view class="section workspace-tasks">
     <view class="section-header">
       <text class="section-title">工作任务</text>

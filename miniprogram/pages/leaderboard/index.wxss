@@ -45,6 +45,39 @@
   box-shadow: none;
 }
 
+.period-controls {
+  padding: 16rpx;
+  box-shadow: none;
+}
+
+.period-range {
+  display: block;
+  color: #718096;
+  font-size: 21rpx;
+}
+
+.period-date-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  gap: 16rpx;
+  margin-top: 14rpx;
+}
+
+.period-picker {
+  flex: 0 0 auto;
+  padding: 6rpx 14rpx;
+  border-radius: 999rpx;
+  background: #edf5ff;
+  color: #3979e8;
+  font-size: 21rpx;
+}
+
+.export-button {
+  margin: 16rpx 0 0 !important;
+}
+
 .group-rank-title-row {
   display: flex;
   align-items: center;
@@ -154,9 +187,10 @@
 }
 
 .name-line .list-title {
+  width: 0;
   min-width: 0;
   overflow: hidden;
-  flex: 1;
+  flex: 1 1 auto;
   text-overflow: ellipsis;
   white-space: nowrap;
 }

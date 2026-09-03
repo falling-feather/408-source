@@ -58,9 +58,119 @@
 }
 
 .project-button,
+.participation-button,
 .team-area,
 .team-code-row {
   margin-top: 20rpx;
+}
+
+.mode-change-panel,
+.team-member-panel,
+.team-leader-panel,
+.share-ready-box {
+  margin-top: 22rpx;
+}
+
+.mode-change-panel,
+.team-leader-panel,
+.share-ready-box {
+  padding: 22rpx;
+  border: 2rpx solid #dceafb;
+  border-radius: 18rpx;
+  background: #f7fbff;
+}
+
+.panel-title,
+.panel-copy,
+.team-code-value {
+  display: block;
+}
+
+.panel-title {
+  color: #17243a;
+  font-size: 27rpx;
+  font-weight: 650;
+  line-height: 40rpx;
+}
+
+.panel-copy {
+  margin: 8rpx 0 18rpx;
+  color: #718096;
+  font-size: 23rpx;
+  line-height: 36rpx;
+}
+
+.team-code-display,
+.invitation-row,
+.invitation-actions {
+  display: flex;
+  align-items: center;
+}
+
+.team-code-display {
+  width: 100%;
+  justify-content: space-between;
+  gap: 20rpx;
+  padding: 18rpx 20rpx;
+  border: 2rpx solid #dceafb;
+  border-radius: 16rpx;
+  background: #ffffff;
+}
+
+.team-code-copy {
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+.team-code-value {
+  color: #2868ce;
+  font-family: monospace;
+  font-size: 32rpx;
+  font-weight: 700;
+  letter-spacing: 5rpx;
+  line-height: 44rpx;
+}
+
+.copy-code-button {
+  flex: 0 0 auto;
+}
+
+.invitee-picker,
+.invite-action,
+.leave-team-button,
+.share-invite-button,
+.message-subscription-section .btn {
+  margin-top: 16rpx;
+}
+
+.invite-empty {
+  margin-bottom: 16rpx;
+}
+
+.leave-team-button {
+  background: #ffffff;
+}
+
+.invitation-list {
+  overflow: hidden;
+  border-top: 2rpx solid #e5eef7;
+}
+
+.invitation-row {
+  width: 100%;
+  min-width: 0;
+  gap: 18rpx;
+  padding: 20rpx 0;
+  border-bottom: 2rpx solid #e5eef7;
+}
+
+.invitation-row:last-child {
+  border-bottom: 0;
+}
+
+.invitation-actions {
+  flex: 0 0 auto;
+  gap: 10rpx;
 }
 
 .team-code-input {
@@ -87,6 +197,17 @@
   font-weight: 600;
 }
 
+.participant-avatar-image-wrap {
+  overflow: hidden;
+  padding: 0;
+}
+
+.participant-avatar-image {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
 .stage-row {
   display: flex;
   align-items: center;
@@ -111,8 +232,9 @@
 }
 
 .stage-main {
+  width: 0;
   min-width: 0;
-  flex: 1;
+  flex: 1 1 auto;
 }
 
 .stage-name,

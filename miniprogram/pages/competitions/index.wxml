@@ -1,10 +1,10 @@
 <view class="page">
   <view class="page-topline app-hero">
-    <view>
+    <view class="page-topline-copy">
       <text class="page-heading">比赛</text>
       <text class="page-description">查看比赛信息并选择个人或组队参与</text>
     </view>
-    <button wx:if="{{isAdmin}}" class="btn btn-primary btn-small" bindtap="createCompetition">
+    <button wx:if="{{isAdmin}}" class="btn btn-primary full-width-control publish-button" bindtap="createCompetition">
       发布比赛
     </button>
   </view>
@@ -13,7 +13,7 @@
     <button
       wx:for="{{competitions}}"
       wx:key="id"
-      class="competition-row"
+      class="full-width-control competition-row"
       data-id="{{item.id}}"
       bindtap="openCompetition"
     >

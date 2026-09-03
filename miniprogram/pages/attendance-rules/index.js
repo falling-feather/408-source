@@ -69,7 +69,7 @@ function presentRule(rule) {
     timeSlots: slots,
     weekdayText: weekdayText(rule.weekdays),
     scheduleText: slots.map((slot) =>
-      `${slot.name} ${slot.startTime}–${slot.endTime}`,
+      `${slot.name} ${slot.startTime}–${slot.endTime}${Number(slot.flexMinutes || 0) ? `（前后弹性${slot.flexMinutes}分钟）` : ""}`,
     ).join("；"),
   });
 }

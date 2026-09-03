@@ -20,14 +20,17 @@ Page({
     isAdmin: false,
     isMember: false,
     canSubmit: false,
+    canRequestOffline: false,
     canReview: false,
     selectedFile: null,
     note: "",
+    offlineReason: "",
     reviewComment: "",
     history: [],
     ready: false,
     waitingForReview: false,
     submitting: false,
+    requestingOffline: false,
     reviewing: false,
   },
 
@@ -87,6 +90,15 @@ Page({
           sizeText: formatFileSize(stageState.material.fileSize),
         })
       : null;
+    const actionAvailable = isMember && project.activeStageId === stage.id &&
+      ["pending", "rejected"].includes(stageState.status);
+    const policy = stage.submissionPolicy || "material_required";
+    const offlineRequest = stageState.offlineRequest
+      ? Object.assign({}, stageState.offlineRequest, {
+          requestedText: formatDateTime(stageState.offlineRequest.requestedAt),
+          completedText: formatDateTime(stageState.offlineRequest.offlineCompletedAt),
+        })
+      : null;
 
     this.setData({
       project,
@@ -95,17 +107,16 @@ Page({
         statusLabel: stageStatusLabel(stageState.status),
         statusTone: stageStatusTone(stageState.status),
       }),
-      stageState: Object.assign({}, stageState, { material }),
+      stageState: Object.assign({}, stageState, { material, offlineRequest }),
       user,
       isAdmin,
       isMember,
-      canSubmit:
-        isMember &&
-        project.activeStageId === stage.id &&
-        ["pending", "rejected"].includes(stageState.status),
+      canSubmit: actionAvailable && ["material_required", "material_or_offline"].includes(policy),
+      canRequestOffline: actionAvailable && ["material_or_offline", "offline_approval"].includes(policy),
       canReview: isAdmin && stageState.status === "submitted",
       selectedFile,
       note: stageState.material ? stageState.material.note : "",
+      offlineReason: stageState.offlineRequest ? stageState.offlineRequest.reason : "",
       reviewComment: "",
       history,
       ready: true,
@@ -158,16 +169,45 @@ Page({
     this.setData({ reviewComment: event.detail.value });
   },
 
+  onOfflineReasonInput(event) {
+    this.setData({ offlineReason: event.detail.value });
+  },
+
+  async requestOfflineApproval() {
+    if (this.data.requestingOffline) return;
+    const user = await requireUser();
+    if (!user) return;
+    if (!String(this.data.offlineReason || "").trim()) {
+      wx.showToast({ title: "请填写线下完成情况", icon: "none" });
+      return;
+    }
+    this.setData({ requestingOffline: true });
+    try {
+      await store.requestStageOfflineApproval(
+        this.data.projectId,
+        this.data.stageId,
+        { reason: this.data.offlineReason },
+      );
+      wx.showToast({ title: "已申请管理员确认", icon: "success" });
+      await this.onShow();
+    } catch (error) {
+      wx.showToast({ title: error.message, icon: "none" });
+    } finally {
+      this.setData({ requestingOffline: false });
+    }
+  },
+
   async submitMaterial() {
     if (this.data.submitting) return;
     const user = await requireUser();
     if (!user) return;
     const file = this.data.selectedFile || {};
+    let newlyUploaded = null;
     this.setData({ submitting: true });
     wx.showLoading({ title: file.path && !file.fileId ? "上传材料中" : "提交中" });
     try {
       const uploaded = file.path && !file.fileId
-        ? await store.uploadStageFile(file)
+        ? (newlyUploaded = await store.uploadStageFile(file))
         : {
             fileName: file.name || "",
             fileSize: Number(file.size || 0),
@@ -192,6 +232,9 @@ Page({
       wx.showToast({ title: "已提交审核", icon: "success" });
       await this.onShow();
     } catch (error) {
+      if (newlyUploaded && store.cleanupOrphanUploads) {
+        await store.cleanupOrphanUploads([newlyUploaded]);
+      }
       wx.hideLoading();
       wx.showToast({ title: error.message, icon: "none" });
     } finally {

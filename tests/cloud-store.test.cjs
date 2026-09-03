@@ -110,3 +110,35 @@ test("云端写操作以服务端返回快照替换本地状态", async () => {
     1,
   );
 });
+
+test("云端身份无法核验时可降级为不含私有数据的公开快照", async () => {
+  snapshot = Object.assign({}, snapshot, {
+    version: snapshot.version + 1,
+    competitions: [
+      { id: "competition-public", title: "公开比赛", status: "published" },
+      { id: "competition-draft", title: "管理员草稿", status: "draft" },
+    ],
+    projects: [{ id: "private-project", memberIds: ["user-admin"] }],
+    tasks: [
+      {
+        id: "public-task",
+        title: "公开任务",
+        status: "published",
+        scope: "global",
+        recipientIds: ["user-admin"],
+        createdBy: "user-admin",
+      },
+      { id: "group-task", title: "小组任务", status: "published", scope: "group" },
+    ],
+  });
+  await store.sync({ force: true });
+  store.fallbackToPublicSnapshot();
+
+  assert.equal(store.getCurrentUser(), null);
+  assert.deepEqual(store.listUsers(), []);
+  assert.deepEqual(store.listProjectsForUser("user-admin"), []);
+  assert.deepEqual(store.listCompetitions().map((item) => item.id), ["competition-public"]);
+  assert.deepEqual(store.listTasks("").map((item) => item.id), ["public-task"]);
+  assert.equal("recipientIds" in store.getTask("public-task"), false);
+  assert.equal("createdBy" in store.getTask("public-task"), false);
+});

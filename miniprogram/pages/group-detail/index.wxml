@@ -66,13 +66,13 @@
             <text class="list-title {{item.completed ? 'task-title-done' : ''}}">{{item.title}}</text>
             <text class="list-meta">{{item.ruleText}} · 截止 {{item.dueDate}}<text wx:if="{{item.points > 0}}"> · +{{item.points}}分</text></text>
           </view>
-          <text wx:if="{{!canManageTasks}}" class="status-{{item.stateTone}} task-status">{{item.stateText}}</text>
+          <text class="status-{{item.stateTone}} task-status">{{item.stateText}}</text>
         </button>
-        <button wx:if="{{canManageTasks}}" class="btn btn-secondary btn-small member-action" data-id="{{item.id}}" bindtap="openTaskForm">编辑</button>
+        <button wx:if="{{canManageTasks}}" class="btn btn-secondary btn-small member-action" data-id="{{item.id}}" bindtap="openTask">管理</button>
       </view>
     </view>
     <view wx:else class="empty-state">暂无小组任务</view>
   </view>
 
-  <button wx:if="{{isAdmin}}" class="btn btn-danger delete-group" bindtap="deleteGroup">删除小组</button>
+  <button wx:if="{{isAdmin}}" class="btn btn-danger full-width-control delete-group" bindtap="deleteGroup">删除小组</button>
 </view>

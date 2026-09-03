@@ -2,9 +2,9 @@ const store = require("../../services/backend");
 const { requireAdmin } = require("../../utils/auth");
 
 function dateAfter(days) {
-  const date = new Date();
-  date.setDate(date.getDate() + days);
-  return date.toISOString().slice(0, 10);
+  return new Date(Date.now() + (8 * 60 * 60 + Number(days || 0) * 86400) * 1000)
+    .toISOString()
+    .slice(0, 10);
 }
 
 function localStageId() {
@@ -24,15 +24,21 @@ Page({
       { value: "team", label: "仅组队参与" },
     ],
     modeIndex: 0,
+    stagePolicies: [
+      { value: "material_required", label: "必须提交线上材料" },
+      { value: "material_or_offline", label: "材料或申请线下完成" },
+      { value: "offline_approval", label: "仅申请管理员确认" },
+      { value: "admin_direct", label: "仅管理员直接调度" },
+    ],
     startDate: dateAfter(0),
     endDate: dateAfter(90),
     totalPoints: "5",
     stageTotal: 5,
     stages: [
-      { id: "default-stage-application", name: "申报书提交", weight: "1" },
-      { id: "default-stage-progress", name: "项目进行", weight: "1" },
-      { id: "default-stage-ppt", name: "PPT制作", weight: "1" },
-      { id: "default-stage-result", name: "项目成果", weight: "2" },
+      { id: "default-stage-application", name: "申报书提交", weight: "1", policyIndex: 1, instructions: "" },
+      { id: "default-stage-progress", name: "项目进行", weight: "1", policyIndex: 1, instructions: "" },
+      { id: "default-stage-ppt", name: "PPT制作", weight: "1", policyIndex: 1, instructions: "" },
+      { id: "default-stage-result", name: "项目成果", weight: "2", policyIndex: 1, instructions: "" },
     ],
     saving: false,
   },
@@ -67,6 +73,10 @@ Page({
         id: stage.id,
         name: stage.name,
         weight: String(stage.weight),
+        policyIndex: Math.max(0, this.data.stagePolicies.findIndex(
+          (policy) => policy.value === stage.submissionPolicy,
+        )),
+        instructions: stage.instructions || "",
       })),
       stageTotal: competition.stages.reduce(
         (sum, stage) => sum + Number(stage.weight || 0),
@@ -106,6 +116,11 @@ Page({
     );
   },
 
+  onStagePolicyChange(event) {
+    const index = Number(event.currentTarget.dataset.index);
+    this.setData({ ["stages[" + index + "].policyIndex"]: Number(event.detail.value) });
+  },
+
   updateStageTotal() {
     const stageTotal = Number(
       this.data.stages
@@ -120,6 +135,8 @@ Page({
       id: localStageId(),
       name: "",
       weight: "1",
+      policyIndex: 1,
+      instructions: "",
     });
     this.setData({ stages }, () => this.updateStageTotal());
   },
@@ -151,7 +168,9 @@ Page({
           startDate: this.data.startDate,
           endDate: this.data.endDate,
           totalPoints: this.data.totalPoints,
-          stages: this.data.stages,
+          stages: this.data.stages.map((stage) => Object.assign({}, stage, {
+            submissionPolicy: this.data.stagePolicies[Number(stage.policyIndex || 0)].value,
+          })),
         },
         admin.id,
       );

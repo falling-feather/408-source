@@ -23,7 +23,24 @@
     </view>
   </view>
 
-  <view wx:if="{{leaderboard.length}}" class="leaderboard-list section">
+  <view wx:if="{{mode === 'attendance' || (mode === 'group' && groupMetric === 'attendance')}}" class="period-controls section">
+    <view class="metric-switch">
+      <button class="metric-button {{attendancePeriod === 'week' ? 'metric-button-active' : ''}}" data-period="week" bindtap="selectAttendancePeriod">周榜</button>
+      <button class="metric-button {{attendancePeriod === 'month' ? 'metric-button-active' : ''}}" data-period="month" bindtap="selectAttendancePeriod">月榜</button>
+      <button class="metric-button {{attendancePeriod === 'total' ? 'metric-button-active' : ''}}" data-period="total" bindtap="selectAttendancePeriod">总榜</button>
+    </view>
+    <view class="period-date-row">
+      <text class="period-range">{{reportRangeText}}</text>
+      <picker wx:if="{{attendancePeriod !== 'total'}}" mode="date" value="{{attendanceAnchorDate}}" bindchange="onAttendanceAnchorChange">
+        <view class="period-picker">选择日期</view>
+      </picker>
+    </view>
+    <button wx:if="{{isAdmin}}" class="btn btn-secondary full-width-control export-button" loading="{{exporting}}" bindtap="exportAttendance">导出当前范围 Excel</button>
+  </view>
+
+  <view wx:if="{{loading && !leaderboard.length}}" class="empty-state section">正在加载排行榜…</view>
+  <view wx:elif="{{error && !leaderboard.length}}" class="empty-state section">{{error}}</view>
+  <view wx:elif="{{leaderboard.length}}" class="leaderboard-list section">
     <view
       wx:for="{{leaderboard}}"
       wx:key="id"
@@ -34,7 +51,7 @@
       bindtap="openDetails"
     >
       <view class="rank rank-{{item.rank}}">{{item.rank}}</view>
-      <view wx:if="{{item.avatarDisplayUrl}}" class="avatar leader-avatar leader-avatar-image-wrap"><image class="leader-avatar-image" src="{{item.avatarDisplayUrl}}" mode="aspectFill" /></view>
+      <view wx:if="{{item.avatarDisplayUrl}}" class="avatar leader-avatar leader-avatar-image-wrap"><image class="leader-avatar-image" src="{{item.avatarDisplayUrl}}" mode="aspectFill" data-id="{{item.id}}" binderror="onAvatarError" /></view>
       <view wx:else class="avatar leader-avatar">{{item.avatarText}}</view>
       <view class="list-main">
         <view class="name-line">
@@ -42,6 +59,7 @@
           <text wx:if="{{item.current}}" class="current-label">我</text>
         </view>
         <text class="list-meta">{{item.roleText}}</text>
+        <text wx:if="{{mode === 'attendance' || (mode === 'group' && groupMetric === 'attendance')}}" class="list-meta">{{item.activeDays || 0}} 个有效打卡日</text>
       </view>
       <view class="leader-score">
         <text class="leader-points">{{item.scoreText}}</text>

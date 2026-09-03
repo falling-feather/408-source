@@ -33,19 +33,24 @@
 
 .group-summary {
   align-items: center;
-  width: 100%;
+  width: 100% !important;
+  min-width: 100% !important;
+  max-width: 100% !important;
+  margin: 0 !important;
   min-height: 108rpx;
+  box-sizing: border-box;
   text-align: left;
 }
 
 .group-summary-main,
 .group-row-main {
+  width: 0;
   min-width: 0;
-  flex: 1;
+  flex: 1 1 auto;
 }
 
 .group-row-main {
-  width: auto;
+  width: 0;
   padding: 0;
   flex: 1 1 0;
   flex-direction: column;

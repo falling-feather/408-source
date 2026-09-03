@@ -12,7 +12,10 @@
       </view>
       <view wx:if="{{project.mode === 'team'}}">
         <text class="meta-label">组队码</text>
-        <text class="meta-value team-code">{{project.teamCode}}</text>
+        <view class="team-code-line">
+          <text class="meta-value team-code">{{project.teamCode}}</text>
+          <button class="section-link copy-project-code" bindtap="copyTeamCode">复制</button>
+        </view>
       </view>
       <view>
         <text class="meta-label">节点进度</text>
@@ -25,6 +28,18 @@
     </view>
   </view>
 
+  <view wx:if="{{isSuperAdmin}}" class="section super-control-section">
+    <view class="section-header">
+      <text class="section-title">最高管理员强制调度</text>
+      <text class="badge badge-danger">高权限</text>
+    </view>
+    <text class="super-control-copy">选择目标节点后，此前节点会直接记为完成并重新计算所有成员积分；目标节点变为待提交，后续节点锁定。</text>
+    <picker mode="selector" range="{{forceStageOptions}}" range-key="name" value="{{forceStageIndex}}" bindchange="onForceStageChange">
+      <view class="field-picker">{{forceStageOptions[forceStageIndex].name}}</view>
+    </picker>
+    <button class="btn btn-danger full-width-control force-stage-button" loading="{{forcingStage}}" disabled="{{forcingStage}}" bindtap="forceProjectStage">强制调整项目节点</button>
+  </view>
+
   <view class="section">
     <view class="section-header">
       <text class="section-title">项目成员</text>
@@ -32,9 +47,17 @@
     </view>
     <view class="member-line">
       <view wx:for="{{members}}" wx:key="id" class="member-item">
-        <view class="member-avatar">{{item.avatarText}}</view>
+        <view wx:if="{{item.avatarDisplayUrl}}" class="member-avatar member-avatar-image-wrap"><image class="member-avatar-image" src="{{item.avatarDisplayUrl}}" mode="aspectFill" data-id="{{item.id}}" binderror="onMemberAvatarError" /></view>
+        <view wx:else class="member-avatar">{{item.avatarText}}</view>
         <text class="member-name">{{item.nickname}}</text>
+        <button wx:if="{{isAdmin && members.length > 1}}" class="member-remove" data-id="{{item.id}}" bindtap="removeProjectMember">移出</button>
       </view>
+    </view>
+    <view wx:if="{{isAdmin}}" class="member-admin-row">
+      <picker class="member-picker" range="{{eligibleMembers}}" range-key="nickname" value="{{eligibleMemberIndex}}" bindchange="onEligibleMemberChange">
+        <view class="field-picker">{{eligibleMembers[eligibleMemberIndex] ? eligibleMembers[eligibleMemberIndex].nickname : '暂无其他可加入成员'}}</view>
+      </picker>
+      <button class="compact-member-action" loading="{{updatingMembers}}" bindtap="addProjectMember">添加</button>
     </view>
   </view>
 
@@ -47,7 +70,7 @@
       <button
         wx:for="{{stages}}"
         wx:key="id"
-        class="timeline-row"
+        class="full-width-control timeline-row"
         data-id="{{item.id}}"
         bindtap="openStage"
       >

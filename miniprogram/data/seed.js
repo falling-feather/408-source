@@ -1,6 +1,6 @@
 const { SUPER_ADMIN_NICKNAME, ROLES } = require("../config/auth");
 
-const SCHEMA_VERSION = 6;
+const SCHEMA_VERSION = 7;
 
 function createInitialState() {
   return {
@@ -54,6 +54,7 @@ function createInitialState() {
       },
     ],
     projects: [],
+    teamInvitations: [],
     tasks: [],
     taskCompletions: [],
     pointLedger: [],

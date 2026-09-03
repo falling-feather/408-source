@@ -1,0 +1,61 @@
+<view class="page page-compact">
+  <view class="form-sheet">
+    <view class="field-group first-field">
+      <text class="field-label">通知标题</text>
+      <input class="field" value="{{title}}" maxlength="80" placeholder="简要说明通知事项" data-field="title" bindinput="onInput" />
+    </view>
+    <view class="field-group">
+      <text class="field-label">通知内容</text>
+      <textarea class="textarea notice-content" value="{{content}}" maxlength="5000" placeholder="填写时间、地点、要求与联系人等完整信息" data-field="content" bindinput="onInput" />
+    </view>
+    <view class="two-column">
+      <view class="field-group column-field">
+        <text class="field-label">重要程度</text>
+        <picker range="{{priorities}}" range-key="label" value="{{priorityIndex}}" bindchange="onPriorityChange">
+          <view class="field-picker">{{priorities[priorityIndex].label}}</view>
+        </picker>
+      </view>
+      <view class="field-group column-field">
+        <text class="field-label">接收范围</text>
+        <picker range="{{scopes}}" range-key="label" value="{{scopeIndex}}" bindchange="onScopeChange">
+          <view class="field-picker">{{scopes[scopeIndex].label}}</view>
+        </picker>
+      </view>
+    </view>
+    <view wx:if="{{scopes[scopeIndex].value === 'group'}}" class="field-group">
+      <text class="field-label">接收小组</text>
+      <picker range="{{groups}}" range-key="name" value="{{groupIndex}}" bindchange="onGroupChange">
+        <view class="field-picker">{{groups[groupIndex] ? groups[groupIndex].name : '暂无可管理小组'}}</view>
+      </picker>
+    </view>
+    <view wx:if="{{scopes[scopeIndex].value === 'users'}}" class="field-group">
+      <view class="target-user-heading">
+        <text class="field-label target-user-label">接收成员</text>
+        <text class="divider-text">已选 {{selectedUserIds.length}} 人</text>
+      </view>
+      <checkbox-group class="target-user-list" bindchange="onTargetUsersChange">
+        <label wx:for="{{activeUsers}}" wx:key="id" class="target-user-row">
+          <view class="target-user-copy">
+            <text class="target-user-name">{{item.nickname}}</text>
+            <text class="target-user-group">{{item.groupName || '未分组'}}</text>
+          </view>
+          <checkbox value="{{item.id}}" checked="{{item.selected}}" color="#4a83f3" />
+        </label>
+      </checkbox-group>
+      <view wx:if="{{!activeUsers.length}}" class="empty-state target-user-empty">暂无可接收通知的成员</view>
+    </view>
+    <view class="field-group">
+      <text class="field-label">失效日期（可选）</text>
+      <view class="expire-row">
+        <picker class="expire-picker" mode="date" value="{{expireDate}}" bindchange="onExpireDateChange">
+          <view class="field-picker">{{expireDate || '长期有效'}}</view>
+        </picker>
+        <button wx:if="{{expireDate}}" class="compact-clear" bindtap="clearExpireDate">清除</button>
+      </view>
+    </view>
+  </view>
+  <view class="form-actions dual-actions">
+    <button wx:if="{{!isPublished}}" class="btn btn-secondary" loading="{{saving}}" bindtap="saveDraft">保存草稿</button>
+    <button class="btn btn-primary" loading="{{saving}}" bindtap="publish">{{isPublished ? '保存并重新通知' : '发布通知'}}</button>
+  </view>
+</view>

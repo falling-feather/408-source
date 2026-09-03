@@ -46,6 +46,29 @@
   overflow: hidden;
 }
 
+.lifecycle-notice {
+  margin-top: 20rpx;
+  line-height: 40rpx;
+}
+
+.lifecycle-description {
+  display: block;
+  margin-top: 4rpx;
+}
+
+.lifecycle-actions {
+  display: flex;
+  width: 100%;
+  margin-top: 22rpx;
+  gap: 16rpx;
+}
+
+.lifecycle-actions .btn {
+  width: auto;
+  min-width: 0;
+  flex: 1 1 0;
+}
+
 .task-description {
   display: block;
   color: #43536b;
@@ -148,6 +171,8 @@
 .selected-files,
 .submission-list,
 .review-materials {
+  width: 100%;
+  min-width: 0;
   overflow: hidden;
   border-top: 2rpx solid #e5eef7;
 }
@@ -236,8 +261,9 @@
 }
 
 .file-picker-copy {
+  width: 0;
   min-width: 0;
-  flex: 1;
+  flex: 1 1 auto;
 }
 
 .file-picker-title,
@@ -288,7 +314,23 @@
 }
 
 .submission-row {
+  width: 100% !important;
+  min-width: 100% !important;
+  max-width: 100% !important;
   min-height: 112rpx;
+  margin-right: 0 !important;
+  margin-left: 0 !important;
+  padding-right: 0 !important;
+  padding-left: 0 !important;
+  justify-content: flex-start !important;
+  align-self: stretch;
+  box-sizing: border-box;
+}
+
+.submission-row .list-main {
+  width: 0;
+  min-width: 0;
+  flex: 1 1 auto;
 }
 
 .submission-avatar {

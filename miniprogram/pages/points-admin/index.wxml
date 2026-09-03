@@ -45,7 +45,7 @@
       </view>
     </view>
 
-    <button class="btn {{mode === 'deduct' ? 'btn-danger' : 'btn-primary'}} submit-adjustment" loading="{{submitting}}" disabled="{{submitting || !selectedMember}}" bindtap="submitAdjustment">{{mode === 'deduct' ? '确认扣减积分' : '确认奖励积分'}}</button>
+    <button class="btn {{mode === 'deduct' ? 'btn-danger' : 'btn-primary'}} full-width-control submit-adjustment" loading="{{submitting}}" disabled="{{submitting || !selectedMember}}" bindtap="submitAdjustment">{{mode === 'deduct' ? '确认扣减积分' : '确认奖励积分'}}</button>
   </view>
 
   <view class="section ledger-section">

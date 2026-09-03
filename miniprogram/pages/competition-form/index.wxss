@@ -32,12 +32,36 @@
 }
 
 .stage-edit-row {
-  display: grid;
+  display: flex;
   align-items: center;
-  grid-template-columns: 26rpx minmax(0, 1fr) 84rpx 56rpx;
   gap: 10rpx;
-  padding: 18rpx 0;
+  width: 100%;
+  min-width: 0;
+  padding: 18rpx 0 12rpx;
+}
+
+.stage-edit-item {
+  padding-bottom: 20rpx;
   border-top: 2rpx solid #e5eef7;
+}
+
+.stage-policy-picker,
+.stage-policy-field,
+.stage-instructions {
+  width: 100%;
+  min-width: 100%;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+
+.stage-policy-field {
+  color: #40546d;
+}
+
+.stage-instructions {
+  min-height: 112rpx;
+  margin-top: 12rpx;
+  padding: 18rpx 20rpx;
 }
 
 .stage-order {
@@ -49,28 +73,31 @@
 }
 
 .stage-name-input {
-  width: 100%;
+  width: 0;
   min-width: 0;
+  flex: 1 1 auto;
   box-sizing: border-box;
   padding-right: 16rpx;
   padding-left: 16rpx;
 }
 
 .stage-weight-input {
-  width: 100%;
-  min-width: 0;
+  width: 84rpx;
+  min-width: 84rpx;
+  max-width: 84rpx;
+  flex: 0 0 84rpx;
   box-sizing: border-box;
   padding-right: 12rpx;
   padding-left: 12rpx;
 }
 
 .remove-stage {
-  width: 100%;
-  min-width: 0;
+  width: 56rpx;
+  min-width: 56rpx;
   max-width: 56rpx;
   margin: 0;
   padding: 0;
-  justify-self: end;
+  flex: 0 0 56rpx;
   background: transparent;
   color: #d92d20;
   font-size: 20rpx;
@@ -81,7 +108,6 @@
 @media (max-width: 360px) {
   .stage-edit-row {
     align-items: center;
-    grid-template-columns: 22rpx minmax(0, 1fr) 76rpx 48rpx;
     gap: 8rpx;
   }
 
@@ -90,11 +116,17 @@
   }
 
   .stage-weight-input {
-    width: 100%;
+    width: 76rpx;
+    min-width: 76rpx;
+    max-width: 76rpx;
+    flex-basis: 76rpx;
   }
 
   .remove-stage {
+    width: 48rpx;
+    min-width: 48rpx;
     max-width: 48rpx;
+    flex-basis: 48rpx;
   }
 }
 

@@ -1,0 +1,8 @@
+.audit-hero { padding-top: 18rpx; }
+.audit-list-section { padding-bottom: 0; }
+.audit-row, .audit-title-line { display: flex; }
+.audit-row { align-items: flex-start; width: 100%; gap: 16rpx; padding: 22rpx 0; border-top: 2rpx solid #e5eef7; }
+.audit-marker { flex: 0 0 auto; width: 12rpx; height: 12rpx; margin-top: 14rpx; border-radius: 50%; background: #78a8f5; }
+.audit-title-line { align-items: baseline; justify-content: space-between; min-width: 0; gap: 16rpx; }
+.audit-summary { display: block; margin-top: 8rpx; color: #40546d; font-size: 23rpx; line-height: 35rpx; }
+.load-more { margin: 20rpx 0 !important; }

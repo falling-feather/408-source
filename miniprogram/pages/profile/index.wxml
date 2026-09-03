@@ -2,7 +2,7 @@
   <view class="profile-header app-hero">
     <view class="identity-row">
       <button class="profile-avatar-trigger" bindtap="openProfileEditor" aria-label="编辑头像和昵称">
-        <view wx:if="{{avatarDisplayUrl}}" class="profile-avatar profile-avatar-image-wrap"><image class="profile-avatar-image" src="{{avatarDisplayUrl}}" mode="aspectFill" /></view>
+        <view wx:if="{{avatarDisplayUrl}}" class="profile-avatar profile-avatar-image-wrap"><image class="profile-avatar-image" src="{{avatarDisplayUrl}}" mode="aspectFill" binderror="onAvatarError" /></view>
         <view wx:else class="avatar profile-avatar">{{avatarText}}</view>
         <text class="profile-avatar-edit">编辑</text>
       </button>
@@ -30,6 +30,21 @@
   </view>
 
   <view class="section menu-section">
+    <button class="menu-row" bindtap="openNotices">
+      <view class="menu-main">
+        <text class="menu-title">通知中心</text>
+        <text class="menu-description">查看实验室与小组通知</text>
+      </view>
+      <text wx:if="{{unreadNoticeCount}}" class="badge badge-primary">{{unreadNoticeCount}}</text>
+      <text class="chevron">›</text>
+    </button>
+    <button class="menu-row" bindtap="openAttendance">
+      <view class="menu-main">
+        <text class="menu-title">我的打卡</text>
+        <text class="menu-description">查看每日时长、热力图与异常记录</text>
+      </view>
+      <text class="chevron">›</text>
+    </button>
     <button class="menu-row" bindtap="openPoints">
       <view class="menu-main">
         <text class="menu-title">积分明细</text>
@@ -85,9 +100,30 @@
       </view>
       <text class="chevron">›</text>
     </button>
+    <button class="menu-row" bindtap="openAuditLogs">
+      <view class="menu-main">
+        <text class="menu-title">审计日志</text>
+        <text class="menu-description">追踪关键管理操作与数据调整</text>
+      </view>
+      <text class="chevron">›</text>
+    </button>
+    <button class="menu-row" bindtap="openSystemHealth">
+      <view class="menu-main">
+        <text class="menu-title">系统健康</text>
+        <text class="menu-description">检查定时器、数据容量与上线配置</text>
+      </view>
+      <text class="chevron">›</text>
+    </button>
   </view>
 
   <view wx:if="{{isAdmin || isGroupLeader}}" class="section menu-section">
+    <button class="menu-row" bindtap="openNotices">
+      <view class="menu-main">
+        <text class="menu-title">通知发布与管理</text>
+        <text class="menu-description">{{isAdmin ? '向全体或指定小组发布通知' : '向本小组成员发布通知'}}</text>
+      </view>
+      <text class="chevron">›</text>
+    </button>
     <button class="menu-row" bindtap="openAttendanceRules">
       <view class="menu-main">
         <text class="menu-title">打卡规则管理</text>
@@ -101,7 +137,7 @@
     <view class="notice">{{user.authSource === 'wechat_cloud' ? '当前账号已通过微信OpenID唯一绑定，业务数据由微信云开发安全同步。' : '当前账号使用本机验收身份。部署登录云函数并启用云认证后，将改为微信OpenID唯一绑定。'}}</view>
   </view>
 
-  <button class="btn btn-danger logout-button" bindtap="logout">退出登录</button>
+  <button class="btn btn-danger full-width-control logout-button" bindtap="logout">退出登录</button>
 </view>
 
 <view wx:else class="page page-compact">
@@ -117,7 +153,7 @@
   <view class="section guest-profile-card">
     <text class="section-title">登录后解锁完整功能</text>
     <text class="guest-profile-description">完成微信身份绑定后即可参与比赛、加入小组、提交材料、位置打卡和管理个人资料。</text>
-    <button class="btn btn-primary" bindtap="goLogin">登录 / 绑定微信身份</button>
+    <button class="btn btn-primary full-width-control" bindtap="goLogin">登录 / 绑定微信身份</button>
   </view>
 </view>
 
@@ -132,7 +168,7 @@
     </view>
     <view class="profile-editor-content">
       <button class="profile-avatar-picker" open-type="chooseAvatar" bindchooseavatar="onChooseAvatar">
-        <view wx:if="{{draftAvatarDisplayUrl}}" class="profile-avatar-picker-frame"><image class="profile-avatar-image" src="{{draftAvatarDisplayUrl}}" mode="aspectFill" /><text class="avatar-picker-label">更换头像</text></view>
+        <view wx:if="{{draftAvatarDisplayUrl}}" class="profile-avatar-picker-frame"><image class="profile-avatar-image" src="{{draftAvatarDisplayUrl}}" mode="aspectFill" binderror="onDraftAvatarError" /><text class="avatar-picker-label">更换头像</text></view>
         <view wx:else class="profile-avatar-picker-frame avatar"><text>{{avatarText}}</text><text class="avatar-picker-label">选择头像</text></view>
       </button>
       <view class="profile-nickname-field">

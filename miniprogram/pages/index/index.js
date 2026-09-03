@@ -8,6 +8,7 @@ const {
 } = require("../../utils/presenters");
 const { isAdminRole } = require("../../config/auth");
 const { getCurrentLocation } = require("../../utils/location");
+const { updateNoticeBadge } = require("../../utils/notice-badge");
 
 function presentProject(context) {
   const project = context.project;
@@ -47,13 +48,18 @@ function presentTask(task) {
     rejected: { text: "需修改", tone: "danger" },
     pending: { text: "待完成", tone: "primary" },
   };
+  const lifecycleStatuses = {
+    closed: { text: "已关闭", tone: "muted" },
+    withdrawn: { text: "已撤销", tone: "danger" },
+  };
   const rules = {
     read: "阅读确认",
     submission: "提交材料",
     review: "审核完成",
     auto: "自动完成",
   };
-  const status = statuses[task.completionStatus] || statuses.pending;
+  const status = lifecycleStatuses[task.status] ||
+    statuses[task.completionStatus] || statuses.pending;
   return Object.assign({}, task, {
     stateText: status.text,
     stateTone: status.tone,
@@ -72,14 +78,21 @@ Page({
     tasks: [],
     competitions: [],
     projects: [],
+    teamInvitations: [],
+    notices: [],
+    unreadNoticeCount: 0,
     attendance: null,
     attendanceButtonText: "上班打卡",
     attendanceButtonDisabled: false,
+    attendanceBusy: false,
     attendanceSummaryText: "登录后可按位置和时段完成打卡",
   },
 
   async onShow() {
     const user = await getViewer();
+    const cachedAvatarUrl = user && store.getCachedAvatarUrl
+      ? store.getCachedAvatarUrl(user.avatarUrl, user.updatedAt)
+      : "";
     const tasks = store.listTasks(user ? user.id : "").map(presentTask);
     const participantCounts = store.getCompetitionParticipantCounts();
     const competitions = store.listCompetitions().slice(0, 3).map((competition) => {
@@ -94,17 +107,49 @@ Page({
       .listProjectContexts(user ? user.id : "", false)
       .slice(0, 3)
       .map(presentProject);
+    const teamInvitations = user
+      ? store.listTeamInvitations("", user.id)
+        .filter((invitation) =>
+          invitation.kind === "direct" &&
+          invitation.invitedUserId === user.id &&
+          invitation.status === "pending" &&
+          new Date(invitation.expiresAt).getTime() > Date.now(),
+        )
+        .map((invitation) => {
+          const inviter = store.getUser(invitation.inviterId);
+          const competition = store.getCompetition(invitation.competitionId);
+          return Object.assign({}, invitation, {
+            inviterName: inviter ? inviter.nickname : "项目组长",
+            competitionTitle: competition ? competition.title : "比赛项目",
+          });
+        })
+      : [];
 
     const attendance = user ? store.getAttendanceStatus() : null;
+    const notices = user && store.listNotices
+      ? store.listNotices()
+        .filter((notice) => notice.status === "published")
+        .slice(0, 3)
+      : [];
+    const unreadNoticeCount = user && store.getUnreadNoticeCount
+      ? store.getUnreadNoticeCount()
+      : 0;
     this.setData({
       user,
       avatarText: user ? user.nickname.slice(0, 1) : "访",
-      avatarDisplayUrl: "",
+      avatarDisplayUrl: cachedAvatarUrl || (
+        this.data.user && user && this.data.user.id === user.id
+          ? this.data.avatarDisplayUrl
+          : ""
+      ),
       roleText: user ? roleLabel(user.role) : "访客浏览模式",
       isAdmin: Boolean(user && isAdminRole(user.role)),
       tasks,
       competitions,
       projects,
+      teamInvitations,
+      notices,
+      unreadNoticeCount,
       attendance,
       attendanceButtonText: attendance && attendance.active
         ? "下班"
@@ -112,7 +157,8 @@ Page({
           ? "当前不可打卡"
           : "上班打卡",
       attendanceButtonDisabled: Boolean(
-        attendance && !attendance.active && attendance.canClockIn === false,
+        this.data.attendanceBusy ||
+        (attendance && !attendance.active && attendance.canClockIn === false),
       ),
       attendanceSummaryText: attendance
         ? attendance.active
@@ -124,11 +170,21 @@ Page({
             : `今日累计 ${formatMinutes(attendance.todayMinutes)} · 已打卡 ${attendance.todaySessionCount || 0} 次`
         : "登录后可按位置和时段完成打卡",
     });
+    updateNoticeBadge(unreadNoticeCount);
     if (user && user.avatarUrl) {
       const avatarDisplayUrl = await store.resolveAvatarUrl(user.avatarUrl, user.updatedAt);
       if (this.data.user && this.data.user.id === user.id) {
         this.setData({ avatarDisplayUrl });
       }
+    }
+  },
+
+  async onAvatarError() {
+    const user = this.data.user;
+    if (!user || !user.avatarUrl || !store.refreshAvatarUrl) return;
+    const avatarDisplayUrl = await store.refreshAvatarUrl(user.avatarUrl, user.updatedAt);
+    if (this.data.user && this.data.user.id === user.id && avatarDisplayUrl) {
+      this.setData({ avatarDisplayUrl });
     }
   },
 
@@ -166,8 +222,13 @@ Page({
   },
 
   async handleAttendance() {
+    if (this.data.attendanceBusy) return;
+    this.setData({ attendanceBusy: true, attendanceButtonDisabled: true });
     const user = await requireUser();
-    if (!user) return;
+    if (!user) {
+      this.setData({ attendanceBusy: false, attendanceButtonDisabled: false });
+      return;
+    }
     try {
       if (this.data.attendance && this.data.attendance.active) {
         const result = await store.clockOut();
@@ -203,10 +264,22 @@ Page({
       });
     } finally {
       wx.hideLoading();
+      const attendance = this.data.attendance;
+      this.setData({
+        attendanceBusy: false,
+        attendanceButtonDisabled: Boolean(
+          attendance && !attendance.active && attendance.canClockIn === false,
+        ),
+      });
     }
   },
 
   openLogin() {
     wx.navigateTo({ url: "/pages/login/index" });
+  },
+
+  async openNotices() {
+    if (!await requireUser()) return;
+    wx.navigateTo({ url: "/pages/notices/index" });
   },
 });

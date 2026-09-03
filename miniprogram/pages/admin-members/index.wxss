@@ -40,6 +40,23 @@
   flex: 1 1 0;
 }
 
+.member-name-line {
+  align-items: center;
+  min-width: 0;
+  gap: 10rpx;
+}
+
+.member-name-line .member-name {
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+.member-status {
+  flex: 0 0 auto;
+  font-size: 20rpx;
+  white-space: nowrap;
+}
+
 .member-name,
 .member-group {
   display: block;
@@ -82,6 +99,10 @@
   min-height: 56rpx;
   padding-right: 14rpx;
   padding-left: 14rpx;
+}
+
+.member-manage-button {
+  min-width: 112rpx !important;
 }
 
 @media (min-width: 600px) {

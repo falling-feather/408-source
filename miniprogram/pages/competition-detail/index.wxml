@@ -29,21 +29,55 @@
     </view>
   </view>
 
+  <view wx:if="{{incomingInviteToken && !user}}" class="section invitation-section">
+    <text class="section-title">你收到一条组队邀请</text>
+    <text class="panel-copy">请先完成微信身份登录；返回本页后会在邀请有效期内自动加入队伍。</text>
+    <button class="btn btn-primary full-width-control" bindtap="openLoginForInvite">登录并接受邀请</button>
+  </view>
+
   <view class="section">
     <view class="section-header">
       <text class="section-title">参与比赛</text>
     </view>
     <view wx:if="{{project}}">
       <view class="notice">
-        <text wx:if="{{project.mode === 'team'}}">已组队参与，组队码：{{project.teamCode}}</text>
+        <text wx:if="{{project.mode === 'team'}}">已组队参与 · {{project.memberIds.length}}人 · {{isTeamLeader ? '你是组长' : '组员'}}</text>
         <text wx:else>已个人参与，项目已创建。</text>
       </view>
-      <button class="btn btn-primary project-button" bindtap="openProject">查看项目进度</button>
+      <button class="btn btn-primary full-width-control project-button" bindtap="openProject">查看项目进度</button>
+      <view wx:if="{{project.mode === 'individual' && allowTeam}}" class="mode-change-panel">
+        <text class="panel-copy">个人项目可以在提交材料前升级为多人队伍；转换后不能直接改回个人参与。</text>
+        <button class="btn btn-secondary full-width-control" bindtap="convertToTeam">转换为多人组队</button>
+      </view>
+      <view wx:if="{{project.mode === 'team'}}" class="team-member-panel">
+        <view class="team-code-display">
+          <view class="team-code-copy">
+            <text class="field-label">组队码</text>
+            <text class="team-code-value">{{project.teamCode}}</text>
+          </view>
+          <button class="btn btn-secondary btn-small copy-code-button" bindtap="copyTeamCode">复制</button>
+        </view>
+        <view wx:if="{{isTeamLeader}}" class="team-leader-panel">
+          <text class="panel-title">组长邀请</text>
+          <text class="panel-copy">可从实验室成员中直接邀请，或生成半小时有效的微信转发邀请。</text>
+          <picker wx:if="{{eligibleMembers.length}}" mode="selector" range="{{eligibleMembers}}" range-key="nickname" value="{{inviteeIndex}}" bindchange="onInviteeChange">
+            <view class="field-picker invitee-picker">{{eligibleMembers[inviteeIndex].nickname}}</view>
+          </picker>
+          <view wx:else class="notice invite-empty">当前没有可邀请的成员</view>
+          <button wx:if="{{eligibleMembers.length}}" class="btn btn-secondary full-width-control invite-action" loading="{{invitingMember}}" disabled="{{invitingMember}}" bindtap="inviteSelectedMember">直接邀请该成员</button>
+          <button class="btn btn-secondary full-width-control invite-action" loading="{{creatingShareInvite}}" disabled="{{creatingShareInvite}}" bindtap="createShareInvite">生成半小时分享邀请</button>
+          <view wx:if="{{shareInviteToken}}" class="share-ready-box">
+            <text class="panel-copy">邀请已生成，有效至 {{shareInviteExpiresText}}</text>
+            <button class="btn btn-primary full-width-control share-invite-button" open-type="share">转发邀请给队员</button>
+          </view>
+        </view>
+        <button class="btn btn-danger full-width-control leave-team-button" bindtap="leaveTeam">退出当前队伍</button>
+      </view>
     </view>
     <view wx:else>
-      <button wx:if="{{allowIndividual}}" class="btn btn-secondary" bindtap="joinIndividually">个人参与</button>
+      <button wx:if="{{allowIndividual}}" class="btn btn-secondary full-width-control participation-button" bindtap="joinIndividually">个人参与</button>
       <view wx:if="{{allowTeam}}" class="team-area">
-        <button class="btn btn-secondary" bindtap="createTeam">创建队伍并生成组队码</button>
+        <button class="btn btn-secondary full-width-control" bindtap="createTeam">创建队伍并生成组队码</button>
         <view class="team-code-row">
           <input
             class="field team-code-input"
@@ -58,6 +92,31 @@
     </view>
   </view>
 
+  <view wx:if="{{incomingInvitations.length}}" class="section invitation-section">
+    <view class="section-header">
+      <text class="section-title">待处理组队邀请</text>
+      <text class="divider-text">{{incomingInvitations.length}} 条</text>
+    </view>
+    <view class="invitation-list">
+      <view wx:for="{{incomingInvitations}}" wx:key="id" class="invitation-row">
+        <view class="list-main">
+          <text class="list-title">{{item.inviterName}} 邀请你加入队伍</text>
+          <text class="list-meta">有效至 {{item.expiresText}}</text>
+        </view>
+        <view class="invitation-actions">
+          <button class="btn btn-secondary btn-small" data-id="{{item.id}}" bindtap="declineInvitation">拒绝</button>
+          <button class="btn btn-primary btn-small" data-id="{{item.id}}" bindtap="acceptInvitation">加入</button>
+        </view>
+      </view>
+    </view>
+  </view>
+
+  <view wx:if="{{teamInviteTemplateReady && user}}" class="section message-subscription-section">
+    <text class="section-title">微信邀请通知</text>
+    <text class="panel-copy">授权后，其他组长直接邀请你时可收到一次微信服务通知。</text>
+    <button class="btn btn-secondary full-width-control" bindtap="subscribeTeamInviteMessages">接收组队邀请通知</button>
+  </view>
+
   <view class="section">
     <view class="section-header">
       <text class="section-title">参与成员</text>
@@ -65,7 +124,8 @@
     </view>
     <view wx:if="{{participants.length}}" class="list">
       <view wx:for="{{participants}}" wx:key="id" class="list-row participant-row">
-        <view class="participant-avatar">{{item.avatarText}}</view>
+        <view wx:if="{{item.avatarDisplayUrl}}" class="participant-avatar participant-avatar-image-wrap"><image class="participant-avatar-image" src="{{item.avatarDisplayUrl}}" mode="aspectFill" data-id="{{item.id}}" binderror="onParticipantAvatarError" /></view>
+        <view wx:else class="participant-avatar">{{item.avatarText}}</view>
         <view class="list-main">
           <text class="list-title">{{item.nickname}}</text>
           <text class="list-meta"><text class="status-success">已参与</text> · {{item.summary}}</text>

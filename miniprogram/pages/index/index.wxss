@@ -45,12 +45,16 @@
 }
 
 .attendance-layout {
+  align-items: stretch;
+  flex-direction: column;
+  width: 100%;
   margin-bottom: 0;
 }
 
 .attendance-copy {
+  width: 100%;
   min-width: 0;
-  flex: 1 1 260rpx;
+  flex: 0 0 auto;
 }
 
 .attendance-summary {
@@ -62,9 +66,11 @@
 }
 
 .attendance-button {
-  flex: 0 0 auto;
-  min-width: 144rpx;
-  margin: 0;
+  width: 100% !important;
+  min-width: 100% !important;
+  max-width: 100% !important;
+  margin: 18rpx 0 0 !important;
+  box-sizing: border-box;
   border-radius: 999rpx;
 }
 
@@ -165,6 +171,10 @@
   .workspace-tasks {
     grid-column: 1 / -1;
   }
+
+  .invitation-home-section {
+    grid-column: 1 / -1;
+  }
 }
 
 @media (max-width: 360px) {
@@ -173,17 +183,7 @@
   }
 
   .attendance-layout {
-    align-items: center;
-  }
-
-  .attendance-copy {
-    flex-basis: 210rpx;
-  }
-
-  .attendance-button {
-    min-width: 126rpx;
-    padding-right: 18rpx;
-    padding-left: 18rpx;
+    align-items: stretch;
   }
 
   .task-state,
@@ -191,3 +191,11 @@
     margin-left: 8rpx;
   }
 }
+.notice-heading,
+.home-notice-row {
+  display: flex;
+  align-items: center;
+}
+
+.notice-heading { min-width: 0; gap: 12rpx; }
+.home-notice-row { width: 100%; min-width: 100%; max-width: 100%; margin: 0 !important; padding: 20rpx 0; box-sizing: border-box; text-align: left; }

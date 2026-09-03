@@ -3,6 +3,7 @@ const { getViewer, requireUser } = require("../../utils/auth");
 const { roleLabel } = require("../../utils/presenters");
 const { ROLES, isAdminRole } = require("../../config/auth");
 const appMeta = require("../../config/app-meta");
+const { updateNoticeBadge } = require("../../utils/notice-badge");
 
 function formatRuntime(startAt) {
   const elapsedSeconds = Math.max(0, Math.floor((Date.now() - startAt) / 1000));
@@ -33,13 +34,17 @@ Page({
     authStatusTone: "muted",
     appVersion: appMeta.version,
     runtimeText: formatRuntime(new Date(appMeta.runningSince).getTime()),
+    unreadNoticeCount: 0,
   },
 
   async onShow() {
     this.startRuntimeClock();
     const user = await getViewer();
     if (user) await this.renderProfile(user);
-    else this.setData({ user: null });
+    else {
+      this.setData({ user: null, unreadNoticeCount: 0 });
+      updateNoticeBadge(0);
+    }
   },
 
   onHide() {
@@ -66,10 +71,20 @@ Page({
 
   async renderProfile(user) {
     const projects = store.listProjectsForUser(user.id);
+    const cachedAvatarUrl = store.getCachedAvatarUrl
+      ? store.getCachedAvatarUrl(user.avatarUrl, user.updatedAt)
+      : "";
+    const unreadNoticeCount = store.getUnreadNoticeCount
+      ? store.getUnreadNoticeCount()
+      : 0;
     this.setData({
       user,
       avatarText: user.nickname.slice(0, 1),
-      avatarDisplayUrl: this.data.avatarTempPath || "",
+      avatarDisplayUrl: this.data.avatarTempPath || cachedAvatarUrl || (
+        this.data.user && this.data.user.id === user.id
+          ? this.data.avatarDisplayUrl
+          : ""
+      ),
       avatarTempPath: "",
       draftNickname: user.nickname,
       roleText: roleLabel(user.role),
@@ -84,13 +99,35 @@ Page({
           : "本地验收身份",
       authStatusTone:
         user.authSource === "wechat_cloud" ? "success" : "warning",
+      unreadNoticeCount,
     });
+    updateNoticeBadge(unreadNoticeCount);
     if (user.avatarUrl && !this.data.avatarTempPath) {
       const avatarDisplayUrl = await store.resolveAvatarUrl(user.avatarUrl, user.updatedAt);
       if (this.data.user && this.data.user.id === user.id && !this.data.avatarTempPath) {
         this.setData({ avatarDisplayUrl });
       }
     }
+  },
+
+  async onAvatarError() {
+    const user = this.data.user;
+    if (!user || !user.avatarUrl || !store.refreshAvatarUrl) return;
+    const avatarDisplayUrl = await store.refreshAvatarUrl(user.avatarUrl, user.updatedAt);
+    if (this.data.user && this.data.user.id === user.id && avatarDisplayUrl) {
+      this.setData({ avatarDisplayUrl });
+    }
+  },
+
+  async onDraftAvatarError() {
+    if (this.data.avatarTempPath) return;
+    const user = this.data.user;
+    if (!user || !user.avatarUrl || !store.refreshAvatarUrl) return;
+    const draftAvatarDisplayUrl = await store.refreshAvatarUrl(
+      user.avatarUrl,
+      user.updatedAt,
+    );
+    if (draftAvatarDisplayUrl) this.setData({ draftAvatarDisplayUrl });
   },
 
   onNicknameInput(event) {
@@ -161,6 +198,16 @@ Page({
     });
   },
 
+  async openNotices() {
+    if (!await requireUser()) return;
+    wx.navigateTo({ url: "/pages/notices/index" });
+  },
+
+  async openAttendance() {
+    if (!await requireUser()) return;
+    wx.navigateTo({ url: "/pages/attendance/index" });
+  },
+
   openProjects() {
     wx.switchTab({ url: "/pages/projects/index" });
   },
@@ -205,6 +252,16 @@ Page({
   async openAttendanceRules() {
     if (!await requireUser()) return;
     wx.navigateTo({ url: "/pages/attendance-rules/index" });
+  },
+
+  async openAuditLogs() {
+    if (!await requireUser()) return;
+    wx.navigateTo({ url: "/pages/audit-logs/index" });
+  },
+
+  async openSystemHealth() {
+    if (!await requireUser()) return;
+    wx.navigateTo({ url: "/pages/system-health/index" });
   },
 
   goLogin() {

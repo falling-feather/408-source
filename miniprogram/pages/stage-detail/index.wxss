@@ -30,6 +30,16 @@
   font-size: 25rpx;
 }
 
+.stage-instructions-text {
+  display: block;
+  margin-top: 18rpx;
+  padding-top: 18rpx;
+  border-top: 2rpx solid rgba(158, 191, 227, 0.45);
+  color: #40546d;
+  font-size: 24rpx;
+  line-height: 38rpx;
+}
+
 .comment-notice,
 .review-field,
 .review-actions,
@@ -100,6 +110,22 @@
 
 .review-section {
   border-top: 4rpx solid #4a83f3;
+}
+
+.offline-request-card {
+  padding: 22rpx;
+  border-radius: 16rpx;
+  background: #f4f8ff;
+}
+
+.offline-help {
+  display: block;
+  margin: 10rpx 0 20rpx;
+  line-height: 36rpx;
+}
+
+.offline-apply-section .btn {
+  margin: 20rpx 0 0 !important;
 }
 
 .history-row {

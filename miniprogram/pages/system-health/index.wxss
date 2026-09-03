@@ -1,0 +1,38 @@
+.health-page { padding-bottom: calc(40rpx + env(safe-area-inset-bottom)); }
+.health-hero { display: flex; align-items: flex-start; gap: 20rpx; }
+.hero-eyebrow, .hero-title, .hero-subtitle { display: block; }
+.hero-eyebrow { color: #7d91aa; font-size: 22rpx; letter-spacing: 2rpx; }
+.hero-title { margin-top: 8rpx; color: #17304f; font-size: 42rpx; font-weight: 760; }
+.hero-subtitle { margin-top: 8rpx; color: #718096; font-size: 23rpx; }
+.health-status { flex: 0 0 auto; padding: 10rpx 18rpx; border-radius: 999rpx; font-size: 23rpx; font-weight: 700; }
+.health-status-success { color: #23875a; background: #e9f8f0; }
+.health-status-warning { color: #b26a12; background: #fff4df; }
+.health-status-danger { color: #c8413a; background: #fff0ef; }
+.capacity-value { display: block; margin: 8rpx 0 16rpx; color: #17304f; font-size: 30rpx; font-weight: 700; }
+.capacity-track { width: 100%; height: 14rpx; overflow: hidden; margin-bottom: 16rpx; border-radius: 999rpx; background: #edf3fa; }
+.capacity-fill { min-width: 8rpx; height: 100%; border-radius: inherit; }
+.capacity-fill-success { background: #62b98a; }
+.capacity-fill-warning { background: #f1a94a; }
+.capacity-fill-danger { background: #e1645d; }
+.guard-row { display: flex; align-items: center; width: 100%; gap: 18rpx; padding: 22rpx 0; border-bottom: 1rpx solid #edf2f7; }
+.guard-row:last-child { border-bottom: 0; }
+.guard-state { flex: 0 0 auto; font-size: 24rpx; font-weight: 700; }
+.guard-state-ok { color: #35a36b; }
+.guard-state-warning { color: #c07a21; }
+.guard-state-danger { color: #d64c45; }
+.metrics-grid { display: flex; width: 100%; flex-wrap: wrap; gap: 14rpx; }
+.metric-card { min-width: 0; flex: 1 1 calc(33.333% - 14rpx); padding: 20rpx 10rpx; box-sizing: border-box; border-radius: 18rpx; background: #f5f9ff; text-align: center; }
+.metric-value, .metric-label { display: block; }
+.metric-value { color: #2e68dc; font-size: 31rpx; font-weight: 760; }
+.metric-label { margin-top: 6rpx; color: #718096; font-size: 21rpx; }
+.recommendation-list { display: flex; flex-direction: column; gap: 14rpx; }
+.recommendation-row { display: flex; align-items: flex-start; width: 100%; gap: 12rpx; }
+.recommendation-dot { flex: 0 0 auto; color: #4a83f3; font-size: 28rpx; line-height: 40rpx; }
+.recommendation-copy { min-width: 0; flex: 1 1 auto; color: #52667f; font-size: 25rpx; line-height: 40rpx; }
+.refresh-button, .retry-button { width: 100% !important; min-width: 100% !important; max-width: 100% !important; margin: 24rpx 0 0 !important; box-sizing: border-box; }
+.error-card { display: flex; flex-direction: column; gap: 12rpx; }
+.error-title { color: #c8413a; font-size: 30rpx; font-weight: 720; }
+
+@media (max-width: 340px) {
+  .metric-card { flex-basis: calc(50% - 14rpx); }
+}

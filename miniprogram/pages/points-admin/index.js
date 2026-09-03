@@ -50,18 +50,18 @@ Page({
     }
     this.setData({ admin });
     const preferredId = this.data.selectedMember && this.data.selectedMember.id;
-    this.loadMembers(preferredId);
+    await this.loadMembers(preferredId);
     try {
       await store.sync({ force: true });
       const freshAdmin = store.getCurrentUser() || admin;
       this.setData({ admin: freshAdmin });
-      this.loadMembers(preferredId);
+      await this.loadMembers(preferredId);
     } catch (error) {
       console.warn("积分管理数据刷新失败，继续使用最近一次数据", error);
     }
   },
 
-  loadMembers(preferredId) {
+  async loadMembers(preferredId) {
     const members = store.listUsers()
       .slice()
       .sort((a, b) => a.nickname.localeCompare(b.nickname, "zh-CN"))
@@ -77,22 +77,38 @@ Page({
       memberLabels: members.map((member) => `${member.nickname} · ${member.points}分`),
       selectedIndex,
       selectedMember,
-      details: selectedMember
-        ? store.getPointDetails(selectedMember.id).slice(0, 30).map(presentEntry)
-        : [],
+      details: [],
     });
+    if (selectedMember) {
+      try {
+        const entries = await store.fetchPointDetails(selectedMember.id, { limit: 30 });
+        if (this.data.selectedMember && this.data.selectedMember.id === selectedMember.id) {
+          this.setData({ details: entries.map(presentEntry) });
+        }
+      } catch (error) {
+        wx.showToast({ title: error.message || "积分明细加载失败", icon: "none" });
+      }
+    }
   },
 
-  onMemberChange(event) {
+  async onMemberChange(event) {
     const selectedIndex = Number(event.detail.value || 0);
     const selectedMember = this.data.members[selectedIndex] || null;
     this.setData({
       selectedIndex,
       selectedMember,
-      details: selectedMember
-        ? store.getPointDetails(selectedMember.id).slice(0, 30).map(presentEntry)
-        : [],
+      details: [],
     });
+    if (selectedMember) {
+      try {
+        const entries = await store.fetchPointDetails(selectedMember.id, { limit: 30 });
+        if (this.data.selectedMember && this.data.selectedMember.id === selectedMember.id) {
+          this.setData({ details: entries.map(presentEntry) });
+        }
+      } catch (error) {
+        wx.showToast({ title: error.message || "积分明细加载失败", icon: "none" });
+      }
+    }
   },
 
   selectMode(event) {
@@ -128,7 +144,7 @@ Page({
       wx.showToast({ title: "积分已调整", icon: "success" });
       const selectedId = this.data.selectedMember.id;
       this.setData({ amount: "", reason: "" });
-      this.loadMembers(selectedId);
+      await this.loadMembers(selectedId);
     } catch (error) {
       wx.showToast({ title: error.message || "积分调整失败", icon: "none" });
     } finally {

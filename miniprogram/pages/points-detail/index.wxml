@@ -13,7 +13,7 @@
   <view class="section">
     <view class="section-header">
       <text class="section-title">积分明细</text>
-      <text class="divider-text">共{{details.length}}条</text>
+      <text class="divider-text">共{{total}}条</text>
     </view>
     <view wx:if="{{details.length}}" class="list">
       <view wx:for="{{details}}" wx:key="id" class="list-row detail-row">
@@ -26,5 +26,6 @@
       </view>
     </view>
     <view wx:else class="empty-state">暂无积分记录</view>
+    <button wx:if="{{hasMore}}" class="btn btn-secondary full-width-control load-more" loading="{{loadingMore}}" disabled="{{loadingMore}}" bindtap="loadMore">加载更多</button>
   </view>
 </view>

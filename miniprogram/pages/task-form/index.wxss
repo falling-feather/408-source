@@ -40,8 +40,9 @@
 }
 
 .rule-copy {
+  width: 0;
   min-width: 0;
-  flex: 1;
+  flex: 1 1 auto;
 }
 
 .rule-title,
@@ -112,6 +113,25 @@
 
 .auto-time-picker {
   min-width: 0;
+}
+
+.recurrence-row {
+  display: flex;
+  width: 100%;
+  gap: 14rpx;
+}
+
+.recurrence-picker {
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+.occurrence-input {
+  flex: 0 0 150rpx;
+  width: 150rpx;
+  min-width: 150rpx;
+  box-sizing: border-box;
+  text-align: center;
 }
 
 .rule-change-notice {

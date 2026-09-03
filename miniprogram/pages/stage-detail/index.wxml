@@ -6,6 +6,7 @@
     </view>
     <text class="stage-title">{{stage.name}}</text>
     <text class="stage-context">{{competition.title}}</text>
+    <text wx:if="{{stage.instructions}}" class="stage-instructions-text">{{stage.instructions}}</text>
   </view>
 
   <view wx:if="{{stageState.reviewComment}}" class="section">
@@ -18,7 +19,7 @@
       <text class="section-title">已提交材料</text>
       <text class="divider-text">{{stageState.material.submittedText}}</text>
     </view>
-    <button class="material-row" bindtap="openMaterial">
+    <button class="material-row full-width-control" bindtap="openMaterial">
       <view class="file-mark">文</view>
       <view class="list-main">
         <text class="list-title">{{stageState.material.fileName || '文字说明'}}</text>
@@ -29,11 +30,23 @@
     <text wx:if="{{stageState.material.note}}" class="material-note">{{stageState.material.note}}</text>
   </view>
 
+  <view wx:if="{{stageState.offlineRequest}}" class="section">
+    <view class="section-header">
+      <text class="section-title">线下完成申请</text>
+      <text class="divider-text">{{stageState.offlineRequest.requestedText}}</text>
+    </view>
+    <view class="offline-request-card">
+      <text class="list-title">申请说明</text>
+      <text class="material-note">{{stageState.offlineRequest.reason}}</text>
+      <text wx:if="{{stageState.offlineRequest.completedText}}" class="list-meta">线下完成时间：{{stageState.offlineRequest.completedText}}</text>
+    </view>
+  </view>
+
   <view wx:if="{{canSubmit}}" class="section">
     <view class="section-header">
       <text class="section-title">{{stageState.status === 'rejected' ? '修改后重新提交' : '提交节点材料'}}</text>
     </view>
-    <button class="file-picker" bindtap="chooseFile">
+    <button class="file-picker full-width-control" bindtap="chooseFile">
       <view>
         <text class="file-picker-title">{{selectedFile ? selectedFile.name : '选择申报书、PPT或成果文件'}}</text>
         <text class="file-picker-meta">{{selectedFile ? selectedFile.sizeText : '支持从微信会话中选择文件'}}</text>
@@ -44,7 +57,21 @@
       <text class="field-label">提交说明</text>
       <textarea class="textarea" value="{{note}}" maxlength="500" placeholder="补充本阶段完成情况或材料说明" bindinput="onNoteInput" />
     </view>
-    <button class="btn btn-primary submit-button" bindtap="submitMaterial">提交管理员审核</button>
+    <button class="btn btn-primary full-width-control submit-button" bindtap="submitMaterial">提交管理员审核</button>
+  </view>
+
+  <view wx:if="{{canRequestOffline}}" class="section offline-apply-section">
+    <text class="section-title">跳过材料，申请管理员确认</text>
+    <text class="list-meta offline-help">适用于已在线下完成讨论、分析或交付，无需重复上传材料的情况。</text>
+    <view class="field-group">
+      <text class="field-label">线下完成情况</text>
+      <textarea class="textarea" value="{{offlineReason}}" maxlength="2000" placeholder="说明完成方式、时间与可核验结果" bindinput="onOfflineReasonInput" />
+    </view>
+    <button class="btn btn-secondary full-width-control" loading="{{requestingOffline}}" bindtap="requestOfflineApproval">申请管理员确认并通过</button>
+  </view>
+
+  <view wx:if="{{isMember && stage.submissionPolicy === 'admin_direct' && (stageState.status === 'pending' || stageState.status === 'rejected')}}" class="section">
+    <view class="notice">该节点由管理员线下确认并直接调度，无需成员提交。</view>
   </view>
 
   <view wx:if="{{stageState.status === 'locked'}}" class="section">
@@ -52,7 +79,7 @@
   </view>
 
   <view wx:if="{{waitingForReview}}" class="section">
-    <view class="notice">材料已提交，等待管理员审核。审核结果和批注会显示在本页。</view>
+    <view class="notice">{{stageState.submissionType === 'offline_request' ? '线下完成申请已提交' : '材料已提交'}}，等待管理员审核。审核结果和批注会显示在本页。</view>
   </view>
 
   <view wx:if="{{canReview}}" class="section review-section">

@@ -3,9 +3,9 @@ const { requireUser } = require("../../utils/auth");
 const { isAdminRole } = require("../../config/auth");
 
 function defaultDueDate() {
-  const date = new Date();
-  date.setDate(date.getDate() + 7);
-  return date.toISOString().slice(0, 10);
+  return new Date(Date.now() + (8 * 60 * 60 + 7 * 86400) * 1000)
+    .toISOString()
+    .slice(0, 10);
 }
 
 function autoTimeParts(value, fallbackDate) {
@@ -64,6 +64,13 @@ Page({
     points: 0,
     autoCompleteDate: defaultDueDate(),
     autoCompleteTime: "18:00",
+    recurrenceOptions: [
+      { value: "none", label: "不重复" },
+      { value: "weekly", label: "每周重复" },
+      { value: "monthly", label: "每月重复" },
+    ],
+    recurrenceIndex: 0,
+    occurrenceCount: 1,
   },
 
   async onLoad(options) {
@@ -91,6 +98,16 @@ Page({
     }
 
     const task = taskId ? store.getTask(taskId) : null;
+    if (taskId && !task) {
+      wx.showToast({ title: "任务不存在或暂不可见", icon: "none" });
+      wx.navigateBack();
+      return;
+    }
+    if (task && task.status !== "published") {
+      wx.showToast({ title: "仅进行中的任务可以编辑", icon: "none" });
+      wx.navigateBack();
+      return;
+    }
     if (task && (task.groupId || "") !== groupId) {
       wx.showToast({ title: "任务范围不匹配", icon: "none" });
       wx.navigateBack();
@@ -117,6 +134,12 @@ Page({
       points: task ? Number(task.points || 0) : 0,
       autoCompleteDate: autoParts.date,
       autoCompleteTime: autoParts.time,
+      recurrenceIndex: task
+        ? Math.max(0, this.data.recurrenceOptions.findIndex(
+          (item) => item.value === (task.recurrence || "none"),
+        ))
+        : 0,
+      occurrenceCount: 1,
     });
     wx.setNavigationBarTitle({
       title: task ? "编辑任务" : group ? "发布小组任务" : "发布全局任务",
@@ -148,6 +171,16 @@ Page({
     this.setData({ autoCompleteTime: event.detail.value });
   },
 
+  onRecurrenceChange(event) {
+    const recurrenceIndex = Number(event.detail.value || 0);
+    this.setData({
+      recurrenceIndex,
+      occurrenceCount: recurrenceIndex === 0
+        ? 1
+        : Math.max(2, Number(this.data.occurrenceCount || 2)),
+    });
+  },
+
   async publishTask() {
     const user = await requireUser();
     if (!user) return;
@@ -163,6 +196,8 @@ Page({
           completionRule: this.data.completionRule,
           submissionRequirements: this.data.submissionRequirements,
           points: Number(this.data.points || 0),
+          recurrence: this.data.recurrenceOptions[this.data.recurrenceIndex].value,
+          occurrenceCount: Number(this.data.occurrenceCount || 1),
           autoCompleteAt: this.data.completionRule === "auto"
             ? toChinaIso(this.data.autoCompleteDate, this.data.autoCompleteTime)
             : "",

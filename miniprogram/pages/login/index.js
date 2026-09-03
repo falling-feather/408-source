@@ -1,6 +1,6 @@
 const store = require("../../services/backend");
-const wechatAuth = require("../../services/wechat-auth");
 const runtime = require("../../config/runtime");
+const PENDING_TEAM_INVITE_KEY = "lab-pending-team-invite-v1";
 
 Page({
   data: {
@@ -10,9 +10,9 @@ Page({
     showLocalLogin: false,
     pendingIdentity: null,
     localLoginEnabled: runtime.auth.localLoginEnabled,
-    modeNote: wechatAuth.isCloudAuthEnabled()
-      ? "微信身份通过云函数与唯一OpenID绑定。"
-      : "当前使用本机身份模拟；部署登录云函数后切换为OpenID绑定。",
+    modeNote: runtime.cloud.enabled
+      ? "微信身份由业务云函数上下文直接绑定唯一OpenID。"
+      : "当前使用本机身份模拟；启用微信云开发后切换为OpenID绑定。",
   },
 
   async onShow() {
@@ -34,15 +34,14 @@ Page({
     if (this.data.busy) return;
     this.setData({ busy: true, needsProfile: false });
     try {
-      const identity = await wechatAuth.authorizeIdentity();
-      const existingUser = await store.findIdentityUser(identity);
+      await store.sync({ force: true });
+      const existingUser = store.getCurrentUser();
       if (existingUser) {
-        await store.loginWithIdentity(identity, existingUser.nickname);
         this.enterWorkspace();
         return;
       }
       this.setData({
-        pendingIdentity: identity,
+        pendingIdentity: { source: "wechat_cloud_context" },
         needsProfile: true,
         showLocalLogin: false,
         nickname: "",
@@ -59,10 +58,7 @@ Page({
     if (this.data.busy) return;
     this.setData({ busy: true });
     try {
-      await store.loginWithIdentity(
-        this.data.pendingIdentity,
-        this.data.nickname,
-      );
+      await store.login(this.data.nickname);
       this.enterWorkspace();
     } catch (error) {
       wx.showToast({ title: error.message, icon: "none" });
@@ -99,6 +95,17 @@ Page({
   },
 
   enterWorkspace() {
+    const pending = wx.getStorageSync
+      ? wx.getStorageSync(PENDING_TEAM_INVITE_KEY)
+      : null;
+    if (pending && pending.competitionId && pending.token &&
+        Number(pending.expiresAt || 0) > Date.now()) {
+      wx.reLaunch({
+        url: `/pages/competition-detail/index?id=${pending.competitionId}&invite=${pending.token}`,
+      });
+      return;
+    }
+    if (pending && wx.removeStorageSync) wx.removeStorageSync(PENDING_TEAM_INVITE_KEY);
     wx.switchTab({ url: "/pages/index/index" });
   },
 });

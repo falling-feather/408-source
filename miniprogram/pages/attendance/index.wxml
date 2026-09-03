@@ -1,0 +1,81 @@
+<view class="page page-compact">
+  <view class="app-hero attendance-hero">
+    <text class="page-heading">{{targetUser ? targetUser.nickname : '打卡日历'}}</text>
+    <text class="page-description">近一年每日有效打卡时长，颜色越深表示投入时间越长</text>
+    <view class="summary-grid">
+      <view class="summary-item"><text class="summary-value">{{totalText}}</text><text class="summary-label">累计时长</text></view>
+      <view class="summary-item"><text class="summary-value">{{activeDays}}</text><text class="summary-label">打卡天数</text></view>
+      <view class="summary-item"><text class="summary-value">{{averageText}}</text><text class="summary-label">日均时长</text></view>
+    </view>
+  </view>
+
+  <view class="section heatmap-section">
+    <view class="section-header"><text class="section-title">每日打卡热力图</text><text class="divider-text">近365天</text></view>
+    <view class="heatmap-layout">
+      <view class="weekday-labels"><text>一</text><text>二</text><text>三</text><text>四</text><text>五</text><text>六</text><text>日</text></view>
+      <scroll-view class="heatmap-scroll" scroll-x enhanced show-scrollbar="{{false}}" scroll-left="9999">
+        <view class="heatmap-content">
+          <view class="month-row"><text wx:for="{{weeks}}" wx:key="id" class="month-cell">{{item.monthLabel}}</text></view>
+          <view class="week-columns">
+            <view wx:for="{{weeks}}" wx:key="id" class="week-column">
+              <button wx:for="{{item.days}}" wx:for-item="day" wx:key="date" class="heat-cell heat-level-{{day.level}}" data-date="{{day.withinRange ? day.date : ''}}" data-minutes="{{day.minutes}}" bindtap="openDay" aria-label="{{day.date}} {{day.minutes}}分钟"></button>
+            </view>
+          </view>
+        </view>
+      </scroll-view>
+    </view>
+    <view class="legend"><text>少</text><view class="heat-cell heat-level-0"></view><view class="heat-cell heat-level-1"></view><view class="heat-cell heat-level-2"></view><view class="heat-cell heat-level-3"></view><view class="heat-cell heat-level-4"></view><text>多</text></view>
+  </view>
+</view>
+
+<view wx:if="{{selectedDate}}" class="day-mask" catchtap="closeDay" catchtouchmove="noop">
+  <view class="day-sheet" catchtap="noop">
+    <view class="section-header">
+      <view><text class="section-title">{{selectedDate}}</text><text class="list-meta">有效时长 {{selectedMinutesText}}</text></view>
+      <button class="compact-close" bindtap="closeDay">关闭</button>
+    </view>
+    <scroll-view class="day-content" scroll-y>
+      <view wx:if="{{selectedHistory.records.length}}" class="list">
+        <view wx:for="{{selectedHistory.records}}" wx:key="id" class="history-row">
+          <view class="list-main"><text class="list-title">{{item.ruleName}} · {{item.slotName}}</text><text class="list-meta">{{item.checkInText}} → {{item.checkOutText}}</text></view>
+        </view>
+      </view>
+      <view wx:else class="empty-state">当天没有正常签退记录</view>
+      <view wx:if="{{selectedHistory.adjustments.length}}" class="adjustment-block">
+        <view class="section-header adjustment-heading">
+          <text class="section-title">时长修正</text>
+          <text class="section-meta">{{selectedHistory.adjustments.length}} 条</text>
+        </view>
+        <view wx:for="{{selectedHistory.adjustments}}" wx:key="id" class="adjustment-row">
+          <view class="list-main">
+            <text class="list-title">{{item.reason}}</text>
+            <text class="list-meta">{{item.creatorName}} · {{item.createdText}}</text>
+          </view>
+          <text class="adjustment-minutes {{item.minutes > 0 ? 'adjustment-positive' : 'adjustment-negative'}}">{{item.minutesText}}</text>
+        </view>
+      </view>
+      <view wx:if="{{selectedHistory.anomalies.length}}" class="anomaly-block">
+        <view class="section-header anomaly-heading">
+          <text class="section-title">未签退异常</text>
+          <text class="section-meta">待处理 {{selectedHistory.unresolvedAnomalyCount || 0}} 条</text>
+        </view>
+        <view wx:for="{{selectedHistory.anomalies}}" wx:key="id" class="anomaly-row">
+          <view class="list-main">
+            <text class="list-title">{{item.ruleName || '打卡规则'}}{{item.slotName ? ' · ' + item.slotName : ''}}</text>
+            <text class="list-meta">检测时间 {{item.detectedText}}</text>
+            <text wx:if="{{item.resolvedAt}}" class="list-meta anomaly-resolution">{{item.resolution}} · {{item.resolverName || '管理员'}} · {{item.resolvedText}}</text>
+          </view>
+          <text wx:if="{{item.resolvedAt}}" class="anomaly-state anomaly-state-done">已处理</text>
+          <button wx:elif="{{isAdmin}}" class="compact-action anomaly-action" data-id="{{item.id}}" loading="{{resolvingAnomalyId === item.id}}" bindtap="resolveAnomaly">处理</button>
+          <text wx:else class="anomaly-state anomaly-state-open">待处理</text>
+        </view>
+      </view>
+      <view wx:if="{{isAdmin}}" class="correction-form">
+        <text class="section-title">管理员时长修正</text>
+        <input class="field" type="number" value="{{correctionMinutes}}" placeholder="增加填正数，扣减填负数（分钟）" data-field="correctionMinutes" bindinput="onCorrectionInput" />
+        <textarea class="textarea" value="{{correctionReason}}" placeholder="填写修正原因" data-field="correctionReason" bindinput="onCorrectionInput" />
+        <button class="btn btn-primary full-width-control" loading="{{correcting}}" bindtap="submitCorrection">确认修正</button>
+      </view>
+    </scroll-view>
+  </view>
+</view>

@@ -17,6 +17,17 @@
     </picker>
   </view>
 
+  <view wx:if="{{!isEditing}}" class="field-group">
+    <text class="field-label">重复发布</text>
+    <view class="recurrence-row">
+      <picker class="recurrence-picker" range="{{recurrenceOptions}}" range-key="label" value="{{recurrenceIndex}}" bindchange="onRecurrenceChange">
+        <view class="field-picker">{{recurrenceOptions[recurrenceIndex].label}}</view>
+      </picker>
+      <input wx:if="{{recurrenceIndex > 0}}" class="field occurrence-input" type="number" value="{{occurrenceCount}}" data-field="occurrenceCount" bindinput="onInput" />
+    </view>
+    <text wx:if="{{recurrenceIndex > 0}}" class="field-help">将按当前规则一次创建 {{occurrenceCount}} 期任务；每期独立完成、审核与计分。</text>
+  </view>
+
   <view wx:if="{{canSetPoints}}" class="field-group">
     <text class="field-label">任务分值</text>
     <input class="field points-input" type="number" value="{{points}}" maxlength="4" placeholder="0" data-field="points" bindinput="onInput" />
@@ -68,6 +79,6 @@
   <view wx:if="{{isEditing}}" class="notice notice-danger rule-change-notice">修改完成规则会清空该任务已有的完成与提交记录。</view>
 
   <view class="form-actions">
-    <button class="btn btn-primary" bindtap="publishTask">{{isEditing ? '保存任务' : '发布任务'}}</button>
+    <button class="btn btn-primary full-width-control" bindtap="publishTask">{{isEditing ? '保存任务' : '发布任务'}}</button>
   </view>
 </view>

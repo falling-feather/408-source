@@ -1,8 +1,11 @@
 const runtime = require("../config/runtime");
 
 const CACHE_KEY = "lab-cloud-snapshot-v1";
+const AVATAR_CACHE_KEY = "lab-avatar-url-cache-v1";
 const DEFAULT_SYNC_MAX_AGE_MS = 15000;
+const AVATAR_CACHE_TTL_MS = 45 * 60 * 1000;
 const TASK_COMPLETION_RULES = ["read", "submission", "auto", "review"];
+const TASK_STATUSES = ["published", "closed", "withdrawn"];
 
 let cloudInitialized = false;
 let memoryState = null;
@@ -10,6 +13,61 @@ let syncPromise = null;
 let lastSyncAt = 0;
 let memoryRevision = 0;
 const avatarUrlCache = Object.create(null);
+const avatarCacheMeta = Object.create(null);
+const avatarUrlPromises = Object.create(null);
+let avatarCacheLoaded = false;
+
+function loadAvatarCache() {
+  if (avatarCacheLoaded) return;
+  avatarCacheLoaded = true;
+  if (typeof wx === "undefined" || !wx.getStorageSync) return;
+  let stored = {};
+  try {
+    stored = wx.getStorageSync(AVATAR_CACHE_KEY) || {};
+  } catch (error) {
+    console.warn("头像缓存读取失败", error);
+  }
+  Object.keys(stored).forEach((key) => {
+    const entry = stored[key] || {};
+    if (!entry.url) return;
+    avatarUrlCache[key] = String(entry.url);
+    avatarCacheMeta[key] = Number(entry.cachedAt || 0);
+  });
+}
+
+function persistAvatarCache() {
+  if (typeof wx === "undefined") return;
+  const keys = Object.keys(avatarUrlCache)
+    .sort((a, b) => Number(avatarCacheMeta[b] || 0) - Number(avatarCacheMeta[a] || 0))
+    .slice(0, 200);
+  const data = {};
+  keys.forEach((key) => {
+    data[key] = {
+      url: avatarUrlCache[key],
+      cachedAt: Number(avatarCacheMeta[key] || Date.now()),
+    };
+  });
+  if (wx.setStorage) {
+    wx.setStorage({
+      key: AVATAR_CACHE_KEY,
+      data,
+      fail(error) { console.warn("头像缓存写入失败", error); },
+    });
+  } else if (wx.setStorageSync) {
+    try {
+      wx.setStorageSync(AVATAR_CACHE_KEY, data);
+    } catch (error) {
+      console.warn("头像缓存写入失败", error);
+    }
+  }
+}
+
+function cacheAvatarUrl(key, url, shouldPersist) {
+  if (!key || !url) return;
+  avatarUrlCache[key] = url;
+  avatarCacheMeta[key] = Date.now();
+  if (shouldPersist !== false) persistAvatarCache();
+}
 
 function emptyState() {
   return {
@@ -19,10 +77,14 @@ function emptyState() {
     groupApplications: [],
     competitions: [],
     projects: [],
+    teamInvitations: [],
     participations: [],
     tasks: [],
     taskCompletions: [],
     pointLedger: [],
+    notices: [],
+    unreadNoticeCount: 0,
+    membership: null,
     attendance: {
       currentUser: null,
       leaderboard: [],
@@ -42,6 +104,9 @@ function normalizeSnapshot(snapshot) {
     ? normalized.competitions
     : [];
   normalized.projects = Array.isArray(normalized.projects) ? normalized.projects : [];
+  normalized.teamInvitations = Array.isArray(normalized.teamInvitations)
+    ? normalized.teamInvitations
+    : [];
   normalized.participations = Array.isArray(normalized.participations)
     ? normalized.participations
     : [];
@@ -50,6 +115,7 @@ function normalizeSnapshot(snapshot) {
     ? normalized.taskCompletions
     : [];
   normalized.tasks = normalized.tasks.map((task) => Object.assign({}, task, {
+    status: TASK_STATUSES.includes(task.status) ? task.status : "published",
     completionRule: TASK_COMPLETION_RULES.includes(task.completionRule)
       ? task.completionRule
       : "read",
@@ -74,6 +140,10 @@ function normalizeSnapshot(snapshot) {
   normalized.pointLedger = Array.isArray(normalized.pointLedger)
     ? normalized.pointLedger
     : [];
+  normalized.notices = Array.isArray(normalized.notices)
+    ? normalized.notices
+    : [];
+  normalized.unreadNoticeCount = Number(normalized.unreadNoticeCount || 0);
   normalized.attendance = normalized.attendance || {};
   normalized.attendance.leaderboard = Array.isArray(
     normalized.attendance.leaderboard,
@@ -102,7 +172,12 @@ function ensureCloud() {
 
 function loadCache() {
   if (memoryState || typeof wx === "undefined" || !wx.getStorageSync) return;
-  const cached = wx.getStorageSync(CACHE_KEY);
+  let cached = null;
+  try {
+    cached = wx.getStorageSync(CACHE_KEY);
+  } catch (error) {
+    console.warn("业务缓存读取失败", error);
+  }
   if (cached && cached.schemaVersion) {
     memoryState = normalizeSnapshot(cached);
     const syncedAt = new Date(memoryState.syncedAt || 0).getTime();
@@ -119,30 +194,91 @@ function writeCache(snapshot) {
     wx.setStorage({
       key: CACHE_KEY,
       data: memoryState,
-      fail() {
-        if (wx.setStorageSync) wx.setStorageSync(CACHE_KEY, memoryState);
+      fail(error) {
+        console.warn("异步业务缓存写入失败", error);
+        if (!wx.setStorageSync) return;
+        try {
+          wx.setStorageSync(CACHE_KEY, memoryState);
+        } catch (syncError) {
+          console.warn("同步业务缓存写入失败", syncError);
+        }
       },
     });
   } else if (memoryState && wx.setStorageSync) {
-    wx.setStorageSync(CACHE_KEY, memoryState);
+    try {
+      wx.setStorageSync(CACHE_KEY, memoryState);
+    } catch (error) {
+      console.warn("业务缓存写入失败", error);
+    }
   } else if (!memoryState && wx.removeStorageSync) {
-    wx.removeStorageSync(CACHE_KEY);
+    try {
+      wx.removeStorageSync(CACHE_KEY);
+    } catch (error) {
+      console.warn("业务缓存清理失败", error);
+    }
   }
 }
 
-function callCloud(action, payload) {
+function fallbackToPublicSnapshot() {
+  loadCache();
+  const cached = memoryState || emptyState();
+  writeCache({
+    schemaVersion: cached.schemaVersion || 0,
+    version: cached.version || 0,
+    currentUserId: "",
+    users: [],
+    competitions: (cached.competitions || []).filter(
+      (competition) => competition.status === "published",
+    ),
+    projects: [],
+    teamInvitations: [],
+    participations: [],
+    groups: [],
+    groupApplications: [],
+    tasks: (cached.tasks || []).filter((task) =>
+      task.status === "published" && (task.scope || "global") === "global",
+    ).map((task) => {
+      const publicTask = Object.assign({}, task);
+      delete publicTask.recipientIds;
+      delete publicTask.createdBy;
+      delete publicTask.updatedBy;
+      delete publicTask.closedBy;
+      delete publicTask.withdrawnBy;
+      return publicTask;
+    }),
+    taskCompletions: [],
+    pointLedger: [],
+    notices: [],
+    unreadNoticeCount: 0,
+    attendance: { currentUser: null, leaderboard: [] },
+    attendanceRules: [],
+    syncedAt: "",
+  });
+  // 公开降级快照不能被当成刚同步完成；网络恢复后下一次页面进入应立即重试。
+  lastSyncAt = 0;
+  return null;
+}
+
+function callCloud(action, payload, requestId, timeoutMs) {
   ensureCloud();
   return new Promise((resolve, reject) => {
     let settled = false;
+    const effectiveTimeoutMs = Number.isFinite(Number(timeoutMs))
+      ? Math.max(1000, Number(timeoutMs))
+      : runtime.cloud.timeoutMs;
     const timer = setTimeout(() => {
       if (settled) return;
       settled = true;
       reject(new Error("云端服务响应超时，请稍后重试"));
-    }, runtime.cloud.timeoutMs);
+    }, effectiveTimeoutMs);
 
     wx.cloud.callFunction({
       name: runtime.cloud.apiFunctionName,
-      data: { action, payload: payload || {} },
+      data: {
+        action,
+        payload: payload || {},
+        requestId: String(requestId || ""),
+      },
       success(response) {
         if (settled) return;
         settled = true;
@@ -171,6 +307,26 @@ function callCloud(action, payload) {
       },
     });
   });
+}
+
+function createRequestId(action) {
+  return [
+    String(action || "mutation"),
+    Date.now().toString(36),
+    Math.random().toString(36).slice(2, 12),
+  ].join(":");
+}
+
+async function callMutationCloud(action, payload) {
+  const requestId = createRequestId(action);
+  try {
+    return await callCloud(action, payload, requestId);
+  } catch (error) {
+    // 仅重试没有业务错误码的网络/超时失败；服务端已明确拒绝时立即返回，
+    // 避免 NOT_FOUND、状态冲突等错误被无意义调用两次。
+    if (error && error.code) throw error;
+    return callCloud(action, payload, requestId);
+  }
 }
 
 function applyCloudData(data) {
@@ -221,7 +377,7 @@ async function findIdentityUser() {
 }
 
 async function loginWithIdentity(identity, nickname) {
-  const data = await callCloud("login", { nickname });
+  const data = await callMutationCloud("login", { nickname });
   applyCloudData(data);
   return getCurrentUser();
 }
@@ -254,7 +410,7 @@ function listUsers() {
 }
 
 async function mutate(action, payload) {
-  const data = await callCloud(action, payload);
+  const data = await callMutationCloud(action, payload);
   const result = applyCloudData(data) || {};
   return result;
 }
@@ -264,12 +420,47 @@ async function setUserRole(targetUserId, role) {
   return getUser(result.userId);
 }
 
+async function setUserStatus(targetUserId, status, reason) {
+  const result = await mutate("setUserStatus", { targetUserId, status, reason });
+  return getUser(result.userId);
+}
+
+function listNotices() {
+  return clone(state().notices).sort((a, b) =>
+    String(b.publishAt || b.createdAt || "").localeCompare(
+      String(a.publishAt || a.createdAt || ""),
+    ),
+  );
+}
+
+function getUnreadNoticeCount() {
+  return Number(state().unreadNoticeCount || 0);
+}
+
+function getNotice(noticeId) {
+  return clone(state().notices.find((notice) => notice.id === noticeId) || null);
+}
+
+async function saveNotice(payload) {
+  const result = await mutate("saveNotice", payload);
+  return getNotice(result.noticeId);
+}
+
+async function revokeNotice(noticeId) {
+  const result = await mutate("revokeNotice", { noticeId });
+  return getNotice(result.noticeId);
+}
+
+async function markNoticeRead(noticeId) {
+  const result = await mutate("markNoticeRead", { noticeId });
+  return getNotice(result.noticeId);
+}
+
 async function updateProfile(payload) {
   const result = await mutate("updateProfile", {
     nickname: payload && payload.nickname,
     avatarUrl: payload && payload.avatarUrl,
   });
-  Object.keys(avatarUrlCache).forEach((key) => delete avatarUrlCache[key]);
   return getUser(result.userId);
 }
 
@@ -371,12 +562,48 @@ async function createCompetitionTeam(competitionId) {
   return getProject(result.projectId);
 }
 
+async function convertIndividualToTeam(competitionId) {
+  const result = await mutate("convertIndividualToTeam", { competitionId });
+  return getProject(result.projectId);
+}
+
 async function joinCompetitionTeam(competitionId, userId, teamCode) {
   const result = await mutate("joinCompetitionTeam", {
     competitionId,
     teamCode,
   });
   return getProject(result.projectId);
+}
+
+async function createDirectTeamInvite(projectId, targetUserId) {
+  return mutate("createDirectTeamInvite", { projectId, targetUserId });
+}
+
+async function createTeamShareInvite(projectId) {
+  return mutate("createTeamShareInvite", { projectId });
+}
+
+async function acceptTeamInvite(payload) {
+  const result = await mutate("acceptTeamInvite", payload || {});
+  return getProject(result.projectId);
+}
+
+async function declineTeamInvite(invitationId) {
+  return mutate("declineTeamInvite", { invitationId });
+}
+
+async function leaveCompetitionTeam(projectId) {
+  return mutate("leaveCompetitionTeam", { projectId });
+}
+
+function listTeamInvitations(competitionId, userId) {
+  return clone(state().teamInvitations.filter((invitation) => {
+    if (competitionId && invitation.competitionId !== competitionId) return false;
+    const project = state().projects.find((item) => item.id === invitation.projectId);
+    return invitation.invitedUserId === userId || Boolean(
+      project && project.leaderId === userId,
+    );
+  }));
 }
 
 function getProject(projectId) {
@@ -464,6 +691,15 @@ async function submitStage(projectId, stageId, userId, material) {
   return getProject(result.projectId);
 }
 
+async function requestStageOfflineApproval(projectId, stageId, payload) {
+  return mutate("requestStageOfflineApproval", {
+    projectId,
+    stageId,
+    reason: payload && payload.reason,
+    offlineCompletedAt: payload && payload.offlineCompletedAt,
+  });
+}
+
 async function reviewStage(projectId, stageId, actorUserId, action, comment) {
   const result = await mutate("reviewStage", {
     projectId,
@@ -474,9 +710,31 @@ async function reviewStage(projectId, stageId, actorUserId, action, comment) {
   return getProject(result.projectId);
 }
 
+async function forceProjectStage(projectId, targetStageId) {
+  const result = await mutate("forceProjectStage", { projectId, targetStageId });
+  return getProject(result.projectId);
+}
+
+async function updateProjectMembers(projectId, memberIds, leaderId) {
+  const result = await mutate("updateProjectMembers", {
+    projectId,
+    memberIds,
+    leaderId: leaderId || "",
+  });
+  return getProject(result.projectId);
+}
+
 async function saveTask(payload) {
   const result = await mutate("saveTask", payload);
   return clone(state().tasks.find((task) => task.id === result.taskId) || null);
+}
+
+async function changeTaskStatus(taskId, status) {
+  return mutate("changeTaskStatus", { taskId, status });
+}
+
+async function deleteTask(taskId) {
+  return mutate("deleteTask", { taskId });
 }
 
 function getTask(taskId) {
@@ -484,7 +742,12 @@ function getTask(taskId) {
 }
 
 function automaticTaskCompletion(task, userId) {
-  if (!task || task.completionRule !== "auto" || !task.autoCompleteAt) return null;
+  if (
+    !task ||
+    task.status !== "published" ||
+    task.completionRule !== "auto" ||
+    !task.autoCompleteAt
+  ) return null;
   const completeAt = new Date(task.autoCompleteAt).getTime();
   if (!Number.isFinite(completeAt) || Date.now() < completeAt) return null;
   return {
@@ -623,12 +886,70 @@ async function clockOut() {
   return mutate("clockOut", {});
 }
 
+async function resetActiveAttendanceRecords(userIds) {
+  return mutate("resetActiveAttendanceRecords", {
+    userIds: Array.isArray(userIds) ? userIds : [],
+  });
+}
+
+function getAttendanceReport(payload) {
+  return callCloud("getAttendanceReport", payload || {});
+}
+
+function getAttendanceHistory(payload) {
+  return callCloud("getAttendanceHistory", payload || {});
+}
+
+function exportAttendanceExcel(payload) {
+  // Excel 需要在云端汇总、排版、上传，使用独立长超时，避免普通接口也被迫等待。
+  return callCloud("exportAttendanceExcel", payload || {}, "", 60000);
+}
+
+function getAuditLogs(payload) {
+  return callCloud("getAuditLogs", payload || {});
+}
+
+async function adjustAttendance(payload) {
+  return mutate("adjustAttendance", payload || {});
+}
+
+async function resolveAttendanceAnomaly(payload) {
+  return mutate("resolveAttendanceAnomaly", payload || {});
+}
+
 function getPointDetails(userId) {
   return clone(
     state().pointLedger
-      .filter((entry) => entry.userId === userId)
-      .sort((a, b) => b.createdAt.localeCompare(a.createdAt)),
+      .map((entry, index) => ({ entry, index }))
+      .filter((item) => item.entry.userId === userId)
+      .sort((a, b) =>
+        String(b.entry.createdAt || "").localeCompare(
+          String(a.entry.createdAt || ""),
+        ) || b.index - a.index,
+      )
+      .map((item) => item.entry),
   );
+}
+
+async function fetchPointDetails(userId, options) {
+  const response = await fetchPointDetailsPage(userId, options);
+  return response.entries;
+}
+
+async function fetchPointDetailsPage(userId, options) {
+  const config = options || {};
+  const response = await callCloud("getPointLedger", {
+    userId,
+    offset: Number(config.offset || 0),
+    limit: Number(config.limit || 200),
+  });
+  return {
+    user: clone(response.user || null),
+    total: Number(response.total || 0),
+    offset: Number(response.offset || 0),
+    limit: Number(response.limit || 0),
+    entries: clone(response.entries || []),
+  };
 }
 
 function getPendingReviewCount() {
@@ -731,7 +1052,9 @@ function uploadAvatar(tempFilePath) {
   const user = getCurrentUser();
   if (!user) return Promise.reject(new Error("请先登录"));
   if (!tempFilePath) return Promise.reject(new Error("请选择头像"));
-  const cloudPath = `lab-avatars/${user.id}/avatar.jpg`;
+  const extensionMatch = String(tempFilePath).match(/\.([a-zA-Z0-9]{2,5})(?:\?|$)/);
+  const extension = extensionMatch ? extensionMatch[1].toLowerCase() : "jpg";
+  const cloudPath = `lab-avatars/${user.id}/avatar-${Date.now()}.${extension}`;
   return new Promise((resolve, reject) => {
     wx.cloud.uploadFile({
       cloudPath,
@@ -741,7 +1064,6 @@ function uploadAvatar(tempFilePath) {
           reject(new Error("云存储未返回头像标识"));
           return;
         }
-        Object.keys(avatarUrlCache).forEach((key) => delete avatarUrlCache[key]);
         resolve({ fileId: result.fileID, cloudPath });
       },
       fail(error) {
@@ -756,31 +1078,73 @@ function avatarCacheKey(fileId, cacheToken) {
   return `${fileId}::${String(cacheToken || "")}`;
 }
 
-function resolveAvatarUrl(avatarUrl, cacheToken) {
+function findAvatarFallback(fileId, excludedKey) {
+  const prefix = `${fileId}::`;
+  return Object.keys(avatarUrlCache)
+    .filter((key) => key !== excludedKey && key.startsWith(prefix))
+    .sort((a, b) => Number(avatarCacheMeta[b] || 0) - Number(avatarCacheMeta[a] || 0))
+    .map((key) => avatarUrlCache[key])
+    .find(Boolean) || "";
+}
+
+function getCachedAvatarUrl(avatarUrl, cacheToken) {
   const fileId = String(avatarUrl || "");
-  if (!fileId || !fileId.startsWith("cloud://")) {
-    return Promise.resolve(fileId);
-  }
+  if (!fileId || !fileId.startsWith("cloud://")) return fileId;
+  loadAvatarCache();
   const cacheKey = avatarCacheKey(fileId, cacheToken);
-  if (avatarUrlCache[cacheKey]) return Promise.resolve(avatarUrlCache[cacheKey]);
+  return avatarUrlCache[cacheKey] || findAvatarFallback(fileId, cacheKey);
+}
+
+function requestAvatarUrls(fileIds) {
   ensureCloud();
-  return new Promise((resolve) => {
+  return new Promise((resolve, reject) => {
     wx.cloud.getTempFileURL({
-      fileList: [fileId],
+      fileList: fileIds,
       success(result) {
-        const file = result && result.fileList && result.fileList[0];
-        const url = file && file.tempFileURL ? file.tempFileURL : "";
-        if (url) avatarUrlCache[cacheKey] = url;
-        resolve(url);
+        const urls = (result && result.fileList || []).reduce((map, file) => {
+          if (file.fileID && file.tempFileURL) map[file.fileID] = file.tempFileURL;
+          return map;
+        }, {});
+        resolve(urls);
       },
-      fail() {
-        resolve("");
-      },
+      fail: reject,
     });
   });
 }
 
+function resolveAvatarUrl(avatarUrl, cacheToken, options) {
+  const fileId = String(avatarUrl || "");
+  if (!fileId || !fileId.startsWith("cloud://")) {
+    return Promise.resolve(fileId);
+  }
+  loadAvatarCache();
+  const cacheKey = avatarCacheKey(fileId, cacheToken);
+  const exactCached = avatarUrlCache[cacheKey] || "";
+  const cached = exactCached || findAvatarFallback(fileId, cacheKey);
+  const force = Boolean(options && options.force);
+  const fresh = exactCached && Date.now() - Number(avatarCacheMeta[cacheKey] || 0) <
+    AVATAR_CACHE_TTL_MS;
+  if (!force && fresh) return Promise.resolve(cached);
+  if (avatarUrlPromises[cacheKey]) return avatarUrlPromises[cacheKey];
+  avatarUrlPromises[cacheKey] = requestAvatarUrls([fileId])
+    .then((urls) => {
+      const url = urls[fileId] || "";
+      if (url) cacheAvatarUrl(cacheKey, url);
+      return url || cached;
+    })
+    .catch(() => cached)
+    .finally(() => {
+      delete avatarUrlPromises[cacheKey];
+    });
+  return avatarUrlPromises[cacheKey];
+}
+
+function refreshAvatarUrl(avatarUrl, cacheToken) {
+  return resolveAvatarUrl(avatarUrl, cacheToken, { force: true });
+}
+
 function resolveAvatarUrls(users) {
+  loadAvatarCache();
   const entries = (Array.isArray(users) ? users : []).map((user, index) => ({
     id: String(user && user.id || index),
     fileId: String(user && user.avatarUrl || ""),
@@ -794,36 +1158,38 @@ function resolveAvatarUrls(users) {
       return;
     }
     const key = avatarCacheKey(entry.fileId, entry.cacheToken);
-    if (avatarUrlCache[key]) {
+    const exactCached = avatarUrlCache[key] || "";
+    const fresh = exactCached &&
+      Date.now() - Number(avatarCacheMeta[key] || 0) < AVATAR_CACHE_TTL_MS;
+    if (fresh) {
       urls[entry.id] = avatarUrlCache[key];
       return;
     }
+    urls[entry.id] = exactCached || findAvatarFallback(entry.fileId, key);
     pending.push(Object.assign(entry, { cacheKey: key }));
   });
   if (!pending.length) return Promise.resolve(urls);
-  ensureCloud();
   const uniqueFileIds = Array.from(new Set(pending.map((entry) => entry.fileId)));
-  return new Promise((resolve) => {
-    wx.cloud.getTempFileURL({
-      fileList: uniqueFileIds,
-      success(result) {
-        const byFileId = (result && result.fileList || []).reduce((map, file) => {
-          map[file.fileID] = file.tempFileURL || "";
-          return map;
-        }, {});
-        pending.forEach((entry) => {
-          const url = byFileId[entry.fileId] || "";
-          urls[entry.id] = url;
-          if (url) avatarUrlCache[entry.cacheKey] = url;
-        });
-        resolve(urls);
-      },
-      fail() {
-        pending.forEach((entry) => { urls[entry.id] = ""; });
-        resolve(urls);
-      },
+  const batches = [];
+  for (let index = 0; index < uniqueFileIds.length; index += 50) {
+    batches.push(uniqueFileIds.slice(index, index + 50));
+  }
+  return Promise.all(batches.map((batch) => requestAvatarUrls(batch).catch(() => ({}))))
+    .then((results) => {
+      const byFileId = Object.assign({}, ...results);
+      let cacheChanged = false;
+      pending.forEach((entry) => {
+        const stale = avatarUrlCache[entry.cacheKey] || urls[entry.id] || "";
+        const url = byFileId[entry.fileId] || stale;
+        urls[entry.id] = url;
+        if (byFileId[entry.fileId]) {
+          cacheAvatarUrl(entry.cacheKey, url, false);
+          cacheChanged = true;
+        }
+      });
+      if (cacheChanged) persistAvatarCache();
+      return urls;
     });
-  });
 }
 
 function getMaterialUrl(projectId, stageId) {
@@ -834,10 +1200,27 @@ function getTaskMaterialUrl(taskId, userId, fileId) {
   return callCloud("getTaskMaterialUrl", { taskId, userId, fileId });
 }
 
+function getSystemHealth() {
+  return callCloud("getSystemHealth", {});
+}
+
+function cleanupOrphanUploads(files) {
+  const candidates = (Array.isArray(files) ? files : [])
+    .map((file) => ({
+      fileId: String(file && file.fileId || ""),
+      cloudPath: String(file && file.cloudPath || ""),
+    }))
+    .filter((file) => file.fileId && file.cloudPath);
+  if (!candidates.length) return Promise.resolve({ deletedCount: 0 });
+  return callCloud("cleanupOrphanUploads", { files: candidates })
+    .catch(() => ({ deletedCount: 0, cleanupFailed: true }));
+}
+
 module.exports = {
   CACHE_KEY,
   init,
   sync,
+  fallbackToPublicSnapshot,
   findIdentityUser,
   login,
   loginWithIdentity,
@@ -847,6 +1230,13 @@ module.exports = {
   getUserByIdentityKey,
   listUsers,
   setUserRole,
+  setUserStatus,
+  listNotices,
+  getUnreadNoticeCount,
+  getNotice,
+  saveNotice,
+  revokeNotice,
+  markNoticeRead,
   updateProfile,
   createGroup,
   updateGroup,
@@ -866,7 +1256,14 @@ module.exports = {
   getCompetition,
   joinCompetitionIndividually,
   createCompetitionTeam,
+  convertIndividualToTeam,
   joinCompetitionTeam,
+  createDirectTeamInvite,
+  createTeamShareInvite,
+  acceptTeamInvite,
+  declineTeamInvite,
+  leaveCompetitionTeam,
+  listTeamInvitations,
   getProject,
   getUserProjectForCompetition,
   listProjectsForUser,
@@ -876,8 +1273,13 @@ module.exports = {
   getCompetitionParticipantCounts,
   listCompetitionParticipants,
   submitStage,
+  requestStageOfflineApproval,
   reviewStage,
+  forceProjectStage,
+  updateProjectMembers,
   saveTask,
+  changeTaskStatus,
+  deleteTask,
   getTask,
   getTaskCompletion,
   listTasks,
@@ -895,14 +1297,27 @@ module.exports = {
   deleteAttendanceRule,
   clockIn,
   clockOut,
+  resetActiveAttendanceRecords,
+  getAttendanceReport,
+  getAttendanceHistory,
+  exportAttendanceExcel,
+  getAuditLogs,
+  adjustAttendance,
+  resolveAttendanceAnomaly,
   getPointDetails,
+  fetchPointDetails,
+  fetchPointDetailsPage,
   getPendingReviewCount,
   uploadStageFile,
   uploadTaskFile,
   uploadAvatar,
   resolveAvatarUrl,
   resolveAvatarUrls,
+  getCachedAvatarUrl,
+  refreshAvatarUrl,
   getMaterialUrl,
   getTaskMaterialUrl,
+  getSystemHealth,
+  cleanupOrphanUploads,
   __getState: state,
 };

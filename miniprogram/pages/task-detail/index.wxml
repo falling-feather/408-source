@@ -8,10 +8,12 @@
     <text class="task-deadline">截止 {{task.dueDate}}</text>
   </view>
 
+  <view wx:if="{{lifecycleNotice}}" class="notice lifecycle-notice {{lifecycleNoticeDanger ? 'notice-danger' : ''}}">{{lifecycleNotice}}</view>
+
   <view class="section task-description-section">
     <view class="section-header">
       <text class="section-title">任务说明</text>
-      <button wx:if="{{canManage}}" class="section-link" bindtap="openTaskForm">编辑任务</button>
+      <button wx:if="{{canEditTask}}" class="section-link" bindtap="openTaskForm">编辑任务</button>
     </view>
     <text class="task-description">{{task.description || '管理员暂未补充更多说明。'}}</text>
   </view>
@@ -35,9 +37,23 @@
     </view>
   </view>
 
-  <view wx:if="{{!user}}" class="section login-section">
+  <view wx:if="{{canManage && (canCloseTask || canWithdrawTask || canDeleteTask)}}" class="section lifecycle-section">
+    <view class="section-header">
+      <view class="list-main">
+        <text class="section-title">任务管理</text>
+        <text class="list-meta lifecycle-description">{{lifecycleDescription}}</text>
+      </view>
+    </view>
+    <view class="lifecycle-actions">
+      <button wx:if="{{canCloseTask}}" class="btn btn-secondary" loading="{{lifecycleChanging}}" disabled="{{lifecycleChanging}}" bindtap="closeTask">关闭任务</button>
+      <button wx:if="{{canWithdrawTask}}" class="btn btn-danger" loading="{{lifecycleChanging}}" disabled="{{lifecycleChanging}}" bindtap="withdrawTask">撤销任务</button>
+      <button wx:if="{{canDeleteTask}}" class="btn btn-danger" loading="{{lifecycleChanging}}" disabled="{{lifecycleChanging}}" bindtap="deleteTask">永久删除任务</button>
+    </view>
+  </view>
+
+  <view wx:if="{{!user && taskActive}}" class="section login-section">
     <text class="login-copy">登录后可确认阅读、提交任务材料并查看个人完成状态。</text>
-    <button class="btn btn-primary" bindtap="openLogin">登录后继续</button>
+    <button class="btn btn-primary full-width-control" bindtap="openLogin">登录后继续</button>
   </view>
 
   <view wx:if="{{user && completion && completion.reviewComment}}" class="section">
@@ -51,7 +67,7 @@
       <text class="divider-text">{{completion.submittedText}}</text>
     </view>
     <view class="material-list">
-      <button wx:for="{{completion.materials}}" wx:key="index" class="material-row" data-user-id="{{user.id}}" data-index="{{index}}" bindtap="openMaterial">
+      <button wx:for="{{completion.materials}}" wx:key="index" class="material-row full-width-control" data-user-id="{{user.id}}" data-index="{{index}}" bindtap="openMaterial">
         <view class="file-mark">文</view>
         <view class="list-main">
           <text class="list-title">{{item.fileName}}</text>
@@ -81,7 +97,7 @@
 
   <view wx:if="{{canConfirmRead}}" class="section action-section">
     <text class="action-copy">确认你已阅读并理解以上任务安排。</text>
-    <button class="btn btn-primary" bindtap="confirmRead">确认已阅读并完成</button>
+    <button class="btn btn-primary full-width-control" bindtap="confirmRead">确认已阅读并完成</button>
   </view>
 
   <view wx:if="{{canSubmit}}" class="section submission-section">
@@ -89,7 +105,7 @@
       <text class="section-title">{{completion && completion.status === 'rejected' ? '修改后重新提交' : '提交任务材料'}}</text>
       <text class="divider-text">最多 6 份</text>
     </view>
-    <button class="file-picker" bindtap="chooseFiles">
+    <button class="file-picker full-width-control" bindtap="chooseFiles">
       <view class="file-picker-copy">
         <text class="file-picker-title">从微信会话选择材料</text>
         <text class="file-picker-meta">单份不超过 20MB，可同时上传两份以缩短等待</text>
@@ -110,7 +126,7 @@
       <text class="field-label">提交说明</text>
       <textarea class="textarea" value="{{submissionNote}}" maxlength="1000" placeholder="补充材料内容、完成情况或需要管理员注意的问题" bindinput="onSubmissionNoteInput" />
     </view>
-    <button class="btn btn-primary submit-button" loading="{{submitting}}" disabled="{{submitting}}" bindtap="submitMaterials">{{task.completionRule === 'review' ? '提交审核' : '提交并完成'}}</button>
+    <button class="btn btn-primary full-width-control submit-button" loading="{{submitting}}" disabled="{{submitting}}" bindtap="submitMaterials">{{task.completionRule === 'review' ? '提交审核' : '提交并完成'}}</button>
   </view>
 
   <view wx:if="{{canManage}}" class="section manager-section">
@@ -119,7 +135,7 @@
       <text class="divider-text">{{pendingReviewCount ? pendingReviewCount + ' 项待审核' : submissions.length + ' 条记录'}}</text>
     </view>
     <view wx:if="{{submissions.length}}" class="submission-list">
-      <button wx:for="{{submissions}}" wx:key="id" class="submission-row" data-user-id="{{item.userId}}" bindtap="openReviewPanel">
+      <button wx:for="{{submissions}}" wx:key="id" class="list-row submission-row" data-user-id="{{item.userId}}" bindtap="openReviewPanel">
         <view class="avatar submission-avatar">{{item.avatarText}}</view>
         <view class="list-main">
           <text class="list-title">{{item.userName}}</text>
@@ -143,7 +159,7 @@
         <button class="sheet-close" bindtap="closeReviewPanel">关闭</button>
       </view>
       <view wx:if="{{reviewTarget.materials.length}}" class="review-materials">
-        <button wx:for="{{reviewTarget.materials}}" wx:key="index" class="material-row" data-user-id="{{reviewTarget.userId}}" data-index="{{index}}" bindtap="openMaterial">
+        <button wx:for="{{reviewTarget.materials}}" wx:key="index" class="material-row full-width-control" data-user-id="{{reviewTarget.userId}}" data-index="{{index}}" bindtap="openMaterial">
           <view class="file-mark">文</view>
           <view class="list-main">
             <text class="list-title">{{item.fileName}}</text>
@@ -153,7 +169,7 @@
         </button>
       </view>
       <text wx:if="{{reviewTarget.note}}" class="review-note">提交说明：{{reviewTarget.note}}</text>
-      <view wx:if="{{task.completionRule === 'review' && reviewTarget.status === 'pending_review'}}" class="review-form">
+      <view wx:if="{{task.status !== 'withdrawn' && task.completionRule === 'review' && reviewTarget.status === 'pending_review'}}" class="review-form">
         <view class="field-group">
           <text class="field-label">审核批注</text>
           <textarea class="textarea" value="{{reviewComment}}" maxlength="1000" placeholder="通过时可选；驳回时必须填写修改意见" bindinput="onReviewInput" />

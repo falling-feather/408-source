@@ -10,6 +10,10 @@ function taskState(task) {
     rejected: { stateText: "需修改", stateTone: "danger" },
     pending: { stateText: "待完成", stateTone: "primary" },
   };
+  const lifecycleStatuses = {
+    closed: { stateText: "已关闭", stateTone: "muted" },
+    withdrawn: { stateText: "已撤销", stateTone: "danger" },
+  };
   const rules = {
     read: "阅读确认",
     submission: "提交材料",
@@ -18,7 +22,8 @@ function taskState(task) {
   };
   return Object.assign(
     {},
-    statuses[task.completionStatus] || statuses.pending,
+    lifecycleStatuses[task.status] ||
+      statuses[task.completionStatus] || statuses.pending,
     { ruleText: rules[task.completionRule] || rules.read },
   );
 }

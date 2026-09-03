@@ -1,0 +1,21 @@
+.first-field { margin-top: 0; }
+.notice-content { min-height: 320rpx; }
+.two-column, .expire-row, .dual-actions { display: flex; width: 100%; gap: 16rpx; }
+.two-column { flex-wrap: wrap; }
+.column-field { flex: 1 1 240rpx; min-width: 220rpx; }
+.expire-picker { flex: 1 1 auto; min-width: 0; }
+.compact-clear { flex: 0 0 auto; width: auto; min-width: 96rpx; margin: 0; padding: 0 18rpx; background: transparent; color: #d92d20; font-size: 23rpx; }
+.compact-clear::after { border: 0; }
+.dual-actions .btn { flex: 1 1 0; width: 100%; min-width: 0; margin: 0 !important; }
+.target-user-heading, .target-user-row { display: flex; align-items: center; width: 100%; }
+.target-user-heading { justify-content: space-between; gap: 16rpx; margin-bottom: 10rpx; }
+.target-user-label { margin-bottom: 0; }
+.target-user-list { display: block; width: 100%; overflow: hidden; border: 2rpx solid #dce8f5; border-radius: 16rpx; }
+.target-user-row { min-height: 88rpx; padding: 14rpx 18rpx; gap: 16rpx; border-bottom: 2rpx solid #e8f0f8; box-sizing: border-box; }
+.target-user-row:last-child { border-bottom: 0; }
+.target-user-copy { width: 0; min-width: 0; flex: 1 1 auto; }
+.target-user-name, .target-user-group { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.target-user-name { color: #17243a; font-size: 25rpx; font-weight: 600; line-height: 36rpx; }
+.target-user-group { margin-top: 3rpx; color: #718096; font-size: 21rpx; line-height: 30rpx; }
+.target-user-row checkbox { flex: 0 0 auto; }
+.target-user-empty { min-height: 100rpx; }

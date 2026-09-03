@@ -8,11 +8,6 @@ module.exports = {
     timeoutMs: 12000,
   },
   auth: {
-    cloudEnabled: true,
-    cloudEnvId: CLOUD_ENV_ID,
-    loginFunctionName: "wechatLogin",
-    cloudTimeoutMs: 4500,
-    allowLocalPreviewFallback: false,
     localLoginEnabled: false,
   },
 };

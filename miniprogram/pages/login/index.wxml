@@ -23,7 +23,7 @@
         confirm-type="done"
         bindconfirm="completeWechatBinding"
       />
-      <button class="btn btn-primary" bindtap="completeWechatBinding">完成绑定</button>
+      <button class="btn btn-primary full-width-control" bindtap="completeWechatBinding">完成绑定</button>
     </view>
 
     <view wx:elif="{{showLocalLogin}}" class="binding-panel">
@@ -38,15 +38,15 @@
         confirm-type="done"
         bindconfirm="enterLocalWorkspace"
       />
-      <button class="btn btn-primary" bindtap="enterLocalWorkspace">进入工作台</button>
+      <button class="btn btn-primary full-width-control" bindtap="enterLocalWorkspace">进入工作台</button>
     </view>
 
     <view wx:else class="login-actions">
-      <button class="btn wechat-button" disabled="{{busy}}" bindtap="startWechatLogin">
+      <button class="btn wechat-button full-width-control" disabled="{{busy}}" bindtap="startWechatLogin">
         <view class="wechat-mark">微</view>
         <text>{{busy ? '正在确认微信身份…' : '微信快捷登录'}}</text>
       </button>
-      <button wx:if="{{localLoginEnabled}}" class="btn local-button" bindtap="toggleLocalLogin">本地验收登录</button>
+      <button wx:if="{{localLoginEnabled}}" class="btn local-button full-width-control" bindtap="toggleLocalLogin">本地验收登录</button>
     </view>
 
     <button wx:if="{{needsProfile || showLocalLogin}}" class="back-login" bindtap="backToWechatLogin">返回微信快捷登录</button>

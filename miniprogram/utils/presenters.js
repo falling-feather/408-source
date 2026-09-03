@@ -1,5 +1,7 @@
 const { roleLabel } = require("../config/auth");
 
+const CHINA_TIME_OFFSET_MS = 8 * 60 * 60 * 1000;
+
 const STAGE_STATUS_LABELS = {
   locked: "未解锁",
   pending: "待提交",
@@ -24,7 +26,28 @@ const PARTICIPATION_LABELS = {
 
 function formatDateTime(value) {
   if (!value) return "";
-  return String(value).replace("T", " ").slice(0, 16);
+  const parsed = new Date(value);
+  if (!Number.isFinite(parsed.getTime())) {
+    return String(value).replace("T", " ").slice(0, 16);
+  }
+  const chinaTime = new Date(parsed.getTime() + CHINA_TIME_OFFSET_MS);
+  const pad = (number) => String(number).padStart(2, "0");
+  return [
+    chinaTime.getUTCFullYear(),
+    pad(chinaTime.getUTCMonth() + 1),
+    pad(chinaTime.getUTCDate()),
+  ].join("-") + " " + [
+    pad(chinaTime.getUTCHours()),
+    pad(chinaTime.getUTCMinutes()),
+  ].join(":");
+}
+
+function chinaDateKey(value) {
+  const parsed = value ? new Date(value) : new Date();
+  if (!Number.isFinite(parsed.getTime())) return "";
+  return new Date(parsed.getTime() + CHINA_TIME_OFFSET_MS)
+    .toISOString()
+    .slice(0, 10);
 }
 
 function stageStatusLabel(status) {
@@ -36,7 +59,7 @@ function stageStatusTone(status) {
 }
 
 function competitionStatus(competition) {
-  const today = new Date().toISOString().slice(0, 10);
+  const today = chinaDateKey();
   if (today > competition.endDate) {
     return { label: "已结束", tone: "muted" };
   }

@@ -56,7 +56,7 @@
           <picker mode="time" value="{{item.endTime}}" bindchange="onSlotTimeChange" data-index="{{index}}" data-field="endTime"><view class="field picker-field">{{item.endTime}}</view></picker>
         </view>
       </view>
-      <text class="field-label">提前打卡弹性（分钟）</text>
+      <text class="field-label">前后弹性（分钟）</text>
       <input class="field" type="number" value="{{item.flexMinutes}}" placeholder="0" data-index="{{index}}" data-field="flexMinutes" bindinput="onSlotInput" />
     </view>
 
@@ -68,7 +68,7 @@
     <text class="field-label">允许半径（米）</text>
     <input class="field" type="number" value="{{form.radiusMeters}}" placeholder="例如 100" data-field="radiusMeters" bindinput="onFieldInput" />
     <button class="clear-location" bindtap="clearLocation">清除位置限制</button>
-    <button class="btn btn-primary save-rule-button" loading="{{saving}}" disabled="{{saving}}" bindtap="saveRule">保存规则</button>
+    <button class="btn btn-primary full-width-control save-rule-button" loading="{{saving}}" disabled="{{saving}}" bindtap="saveRule">保存规则</button>
   </view>
 
   <view class="section">

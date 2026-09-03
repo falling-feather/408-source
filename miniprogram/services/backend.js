@@ -73,6 +73,42 @@ function getTaskMaterialUrl(taskId, userId, fileId) {
   });
 }
 
+function getSystemHealth() {
+  if (useCloud) return cloudStore.getSystemHealth();
+  return Promise.resolve({
+    status: "healthy",
+    schemaVersion: localStore.getState ? localStore.getState().schemaVersion : 0,
+    stateVersion: 0,
+    documentBytes: 0,
+    documentLimitBytes: 16 * 1024 * 1024,
+    usagePercent: 0,
+    timerReady: true,
+    counts: {},
+    recommendations: ["当前为本地验收数据，不代表云环境运行状态。"],
+  });
+}
+
+function fetchPointDetails(userId, options) {
+  return useCloud
+    ? cloudStore.fetchPointDetails(userId, options)
+    : Promise.resolve(localStore.getPointDetails(userId));
+}
+
+function fetchPointDetailsPage(userId, options) {
+  if (useCloud) return cloudStore.fetchPointDetailsPage(userId, options);
+  const config = options || {};
+  const offset = Math.max(0, Number(config.offset || 0));
+  const limit = Math.max(1, Number(config.limit || 100));
+  const entries = localStore.getPointDetails(userId);
+  return Promise.resolve({
+    user: localStore.getUser(userId),
+    total: entries.length,
+    offset,
+    limit,
+    entries: entries.slice(offset, offset + limit),
+  });
+}
+
 module.exports = Object.assign({}, active, {
   init,
   sync,
@@ -82,5 +118,8 @@ module.exports = Object.assign({}, active, {
   getMaterialUrl,
   fetchTaskSubmissions,
   getTaskMaterialUrl,
+  getSystemHealth,
+  fetchPointDetails,
+  fetchPointDetailsPage,
   isCloudBackend: useCloud,
 });

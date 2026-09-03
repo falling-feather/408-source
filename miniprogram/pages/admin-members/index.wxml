@@ -16,12 +16,11 @@
     <view wx:for="{{members}}" wx:key="id" class="member-row">
       <view class="avatar member-avatar">{{item.avatarText}}</view>
       <view class="member-identity">
-        <text class="member-name">{{item.nickname}}</text>
+        <view class="member-name-line"><text class="member-name">{{item.nickname}}</text><text class="status-{{item.statusTone}} member-status">{{item.statusText}}</text></view>
         <text class="member-group">当前小组：{{item.groupName}}</text>
       </view>
       <view class="member-actions">
-        <button class="btn btn-secondary btn-small" data-id="{{item.id}}" bindtap="assignGroup">调配小组</button>
-        <button wx:if="{{item.canEditRole}}" class="btn btn-secondary btn-small" data-id="{{item.id}}" data-role="{{item.nextRole}}" bindtap="changeRole">{{item.actionText}}</button>
+        <button wx:if="{{item.canManageStatus || !item.status || item.status === 'active' || item.canEditRole}}" class="btn btn-secondary btn-small member-manage-button" data-id="{{item.id}}" bindtap="manageMember">管理</button>
       </view>
     </view>
   </view>

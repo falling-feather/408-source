@@ -14,7 +14,7 @@
       <text class="section-title">我的小组</text>
       <text wx:if="{{currentGroup.leaderId === user.id}}" class="status-primary">我是组长</text>
     </view>
-    <button class="group-summary" data-id="{{currentGroup.id}}" bindtap="openGroup">
+    <button class="group-summary full-width-control" data-id="{{currentGroup.id}}" bindtap="openGroup">
       <view class="group-summary-main">
         <text class="group-name">{{currentGroup.name}}</text>
         <text class="group-meta">组长：{{currentGroup.leaderName}} · {{currentGroup.memberCount}} 人</text>

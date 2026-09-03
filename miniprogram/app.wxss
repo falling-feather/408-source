@@ -126,8 +126,9 @@ button::after {
 }
 
 .list-main {
+  width: 0;
   min-width: 0;
-  flex: 1;
+  flex: 1 1 auto;
 }
 
 .list-title {
@@ -156,8 +157,10 @@ button::after {
 .badge {
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   min-height: 38rpx;
   padding: 3rpx 12rpx;
+  flex: 0 0 auto;
   border: 2rpx solid #b9d7ff;
   border-radius: 999rpx;
   background: #edf6ff;
@@ -165,6 +168,17 @@ button::after {
   font-size: 21rpx;
   font-weight: 600;
   line-height: 28rpx;
+  white-space: nowrap;
+  word-break: keep-all;
+}
+
+.full-width-control {
+  width: 100% !important;
+  min-width: 100% !important;
+  max-width: 100% !important;
+  margin-right: 0 !important;
+  margin-left: 0 !important;
+  box-sizing: border-box;
 }
 
 .badge-success {
@@ -355,8 +369,9 @@ button::after {
 }
 
 .identity-main {
+  width: 0;
   min-width: 0;
-  flex: 1;
+  flex: 1 1 auto;
 }
 
 .identity-name {
