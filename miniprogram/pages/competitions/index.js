@@ -12,6 +12,9 @@ Page({
 
   async onShow() {
     const user = await getViewer();
+    const canViewParticipation = Boolean(
+      user && (!user.status || user.status === "active"),
+    );
     const participantCounts = store.getCompetitionParticipantCounts();
     const competitions = store.listCompetitions().map((competition) => {
       const status = competitionStatus(competition);
@@ -21,6 +24,9 @@ Page({
         statusTone: status.tone,
         participationText: participationLabel(competition.participationMode),
         participantCount: participantCounts[competition.id] || 0,
+        participantSummary: canViewParticipation
+          ? `${participantCounts[competition.id] || 0}人参与`
+          : "参与情况登录后可见",
         joined: Boolean(project),
         joinedText: project
           ? project.mode === "team"
@@ -41,8 +47,7 @@ Page({
     wx.navigateTo({ url: "/pages/competition-form/index" });
   },
 
-  async openCompetition(event) {
-    if (!await requireUser()) return;
+  openCompetition(event) {
     wx.navigateTo({
       url: "/pages/competition-detail/index?id=" + event.currentTarget.dataset.id,
     });

@@ -132,6 +132,14 @@
   font-size: 24rpx;
 }
 
+.browse-button {
+  margin-top: 20rpx !important;
+  border-color: #b9d7ff;
+  background: #ffffff;
+  color: #3979e8;
+  box-shadow: none;
+}
+
 .login-note,
 .privacy-note {
   display: block;

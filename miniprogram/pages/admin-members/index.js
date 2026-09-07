@@ -43,6 +43,8 @@ Page({
         }[member.status || "active"],
         canManageStatus: member.role !== ROLES.SUPER_ADMIN &&
           (isSuperAdmin || member.role !== ROLES.ADMIN),
+        canDeletePending: isSuperAdmin &&
+          member.role === ROLES.MEMBER && member.status === "pending",
       }),
     );
     this.setData({
@@ -168,6 +170,9 @@ Page({
     if (target.canManageStatus) {
       actions.push({ label: target.status === "pending" ? "审核成员" : "调整成员状态", type: "status" });
     }
+    if (target.canDeletePending) {
+      actions.push({ label: "永久删除待审核账号", type: "delete-pending" });
+    }
     if (!target.status || target.status === "active") {
       actions.push({ label: "调配小组", type: "group" });
       actions.push({ label: "重置进行中打卡", type: "attendance" });
@@ -189,6 +194,26 @@ Page({
         if (action.type === "group") this.assignGroup(syntheticEvent);
         if (action.type === "role") this.changeRole(syntheticEvent);
         if (action.type === "attendance") this.resetAttendance(target);
+        if (action.type === "delete-pending") this.deletePendingMember(target);
+      },
+    });
+  },
+
+  deletePendingMember(target) {
+    wx.showModal({
+      title: "永久删除待审核账号",
+      content: `确认永久删除“${target.nickname}”？仅尚未审核且没有任何业务数据的账号可以删除，此操作不可撤销。`,
+      confirmText: "永久删除",
+      confirmColor: "#d92d20",
+      success: async (result) => {
+        if (!result.confirm) return;
+        try {
+          await store.deletePendingUser(target.id);
+          wx.showToast({ title: "待审核账号已删除", icon: "success" });
+          await this.onShow();
+        } catch (error) {
+          wx.showToast({ title: error.message, icon: "none" });
+        }
       },
     });
   },

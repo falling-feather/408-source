@@ -24,7 +24,7 @@
       <text class="competition-title">{{item.title}}</text>
       <text class="competition-meta">{{item.startDate}} 至 {{item.endDate}}</text>
       <view class="competition-footer">
-        <text>{{item.participationText}} · {{item.participantCount}}人参与</text>
+        <text>{{item.participationText}} · {{item.participantSummary}}</text>
         <text wx:if="{{item.joined}}" class="status-success">{{item.joinedText}}</text>
       </view>
     </button>

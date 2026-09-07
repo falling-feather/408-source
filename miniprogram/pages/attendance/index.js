@@ -2,52 +2,16 @@ const store = require("../../services/backend");
 const { requireUser } = require("../../utils/auth");
 const { isAdminRole } = require("../../config/auth");
 const { formatDateTime } = require("../../utils/presenters");
-
-function chinaDateKey(value) {
-  const date = new Date(value || Date.now());
-  const shifted = new Date(date.getTime() + 8 * 60 * 60 * 1000);
-  return shifted.toISOString().slice(0, 10);
-}
+const {
+  recentCalendarMonthRange,
+  buildHeatmap,
+} = require("../../utils/attendance-heatmap");
 
 function formatMinutes(minutes) {
   const value = Math.max(0, Number(minutes || 0));
   const hours = Math.floor(value / 60);
   const rest = value % 60;
   return hours ? `${hours}小时${rest}分` : `${rest}分`;
-}
-
-function intensity(minutes) {
-  const value = Number(minutes || 0);
-  if (!value) return 0;
-  if (value < 120) return 1;
-  if (value < 240) return 2;
-  if (value < 480) return 3;
-  return 4;
-}
-
-function buildHeatmap(daily, endDate) {
-  const byDate = {};
-  daily.forEach((item) => { byDate[item.date] = Number(item.minutes || 0); });
-  const endAt = new Date(`${endDate}T12:00:00+08:00`).getTime();
-  const startAt = endAt - 364 * 86400000;
-  const startWeekday = (new Date(startAt).getUTCDay() + 6) % 7;
-  const alignedStart = startAt - startWeekday * 86400000;
-  const weeks = [];
-  for (let week = 0; week < 53; week += 1) {
-    const days = [];
-    let monthLabel = "";
-    for (let day = 0; day < 7; day += 1) {
-      const date = chinaDateKey(alignedStart + (week * 7 + day) * 86400000);
-      const withinRange = date >= chinaDateKey(startAt) && date <= endDate;
-      const minutes = withinRange ? Number(byDate[date] || 0) : 0;
-      if (withinRange && Number(date.slice(8, 10)) <= 7 && day === 0) {
-        monthLabel = `${Number(date.slice(5, 7))}月`;
-      }
-      days.push({ date, minutes, level: withinRange ? intensity(minutes) : -1, withinRange });
-    }
-    weeks.push({ id: `week-${week}`, days, monthLabel });
-  }
-  return weeks;
 }
 
 Page({
@@ -61,6 +25,7 @@ Page({
     totalText: "0分",
     activeDays: 0,
     averageText: "0分",
+    rangeText: "",
     selectedDate: "",
     selectedMinutes: 0,
     selectedMinutesText: "",
@@ -87,20 +52,22 @@ Page({
     }
     this.setData({ user, isAdmin, targetUserId, loading: true });
     try {
+      const range = recentCalendarMonthRange();
       const report = await store.getAttendanceReport({
         period: "custom",
-        startDate: chinaDateKey(Date.now() - 364 * 86400000),
-        endDate: chinaDateKey(),
+        startDate: range.startDate,
+        endDate: range.endDate,
         userId: targetUserId,
         includeDaily: true,
       });
       const row = report.rows[0] || { user: store.getUser(targetUserId), daily: [], totalMinutes: 0, activeDays: 0 };
       this.setData({
         targetUser: row.user,
-        weeks: buildHeatmap(row.daily || [], report.endDate),
+        weeks: buildHeatmap(row.daily || [], report.startDate, report.endDate),
         totalText: formatMinutes(row.totalMinutes),
         activeDays: row.activeDays || 0,
         averageText: formatMinutes(row.activeDays ? Math.round(row.totalMinutes / row.activeDays) : 0),
+        rangeText: `${report.startDate} 至 ${report.endDate}`,
       });
       wx.setNavigationBarTitle({ title: targetUserId === user.id ? "我的打卡" : `${row.user.nickname}的打卡` });
     } catch (error) {

@@ -138,8 +138,19 @@ test("访客先浏览公开页面，位置能力仅在打卡操作中声明", ()
   assert.match(authSource, /继续浏览/);
   assert.match(authSource, /登录后继续/);
   const homeSource = read("miniprogram/pages/index/index.js");
-  assert.match(homeSource, /getCurrentLocation/);
   const homeTemplate = read("miniprogram/pages/index/index.wxml");
+  const competitionsSource = read("miniprogram/pages/competitions/index.js");
+  assert.match(homeSource, /openCompetition\(event\)\s*\{\s*wx\.navigateTo/);
+  assert.match(competitionsSource, /openCompetition\(event\)\s*\{\s*wx\.navigateTo/);
+  assert.doesNotMatch(homeSource, /openCompetition\(event\)[\s\S]{0,120}requireUser/);
+  assert.doesNotMatch(competitionsSource, /openCompetition\(event\)[\s\S]{0,120}requireUser/);
+  const loginTemplate = read("miniprogram/pages/login/index.wxml");
+  const loginSource = read("miniprogram/pages/login/index.js");
+  assert.match(loginTemplate, /暂不登录，继续浏览/);
+  assert.match(loginSource, /continueBrowsing\(\)/);
+  assert.match(homeTemplate, /participantSummary/);
+  assert.match(read("miniprogram/pages/competitions/index.wxml"), /participantSummary/);
+  assert.match(homeSource, /getCurrentLocation/);
   assert.match(homeTemplate, /位置打卡/);
   assert.match(homeTemplate, /avatarDisplayUrl/);
 });
@@ -245,7 +256,7 @@ test("赛事组队支持直接邀请、分享邀请、复制、转组队与退�
   assert.match(projectScript, /直接设为：全部节点完成/);
   assert.match(projectScript, /ROLES\.SUPER_ADMIN/);
   assert.match(projectScript, /store\.forceProjectStage/);
-  assert.match(read("miniprogram/config/app-meta.js"), /version:\s*"V0\.7\.0"/);
+  assert.match(read("miniprogram/config/app-meta.js"), /version:\s*"V0\.7\.1"/);
 });
 
 test("V0.7维护功能具备通知、打卡热力图、Excel导出和线下节点申请", () => {
@@ -269,6 +280,7 @@ test("V0.7维护功能具备通知、打卡热力图、Excel导出和线下节�
   assert.match(noticeForm, /接收成员/);
   assert.match(noticeFormScript, /targetUserIds/);
   assert.match(attendancePage, /heat-cell/);
+  assert.match(attendancePage, /近3个自然月/);
   assert.match(leaderboard, /周榜/);
   assert.match(leaderboard, /月榜/);
   assert.match(leaderboard, /总榜/);
@@ -357,4 +369,17 @@ test("管理员可配置任务分值并通过独立页面奖扣成员积分", ()
   assert.match(domainSource, /case "adjustUserPoints"/);
   assert.match(domainSource, /sourceType:\s*"manual_adjustment"/);
   assert.match(domainSource, /sourceType:\s*awardedPoints === 0 \? "task" : "task_revalue"/);
+});
+
+test("最高管理员可安全删除没有业务数据的待审核账号", () => {
+  const memberTemplate = read("miniprogram/pages/admin-members/index.wxml");
+  const memberScript = read("miniprogram/pages/admin-members/index.js");
+  const cloudStore = read("miniprogram/services/cloud-store.js");
+  const cloudDomain = read("cloudfunctions/labApi/domain.js");
+  assert.match(memberTemplate, /bindtap="manageMember"/);
+  assert.match(memberScript, /永久删除待审核账号/);
+  assert.match(memberScript, /deletePendingMember/);
+  assert.match(cloudStore, /deletePendingUser/);
+  assert.match(cloudDomain, /case "deletePendingUser"/);
+  assert.match(cloudDomain, /pendingUserHasBusinessData/);
 });

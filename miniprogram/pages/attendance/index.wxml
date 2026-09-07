@@ -1,7 +1,7 @@
 <view class="page page-compact">
   <view class="app-hero attendance-hero">
     <text class="page-heading">{{targetUser ? targetUser.nickname : '打卡日历'}}</text>
-    <text class="page-description">近一年每日有效打卡时长，颜色越深表示投入时间越长</text>
+    <text class="page-description">本月及前两个月的每日有效打卡时长，颜色越深表示投入时间越长</text>
     <view class="summary-grid">
       <view class="summary-item"><text class="summary-value">{{totalText}}</text><text class="summary-label">累计时长</text></view>
       <view class="summary-item"><text class="summary-value">{{activeDays}}</text><text class="summary-label">打卡天数</text></view>
@@ -10,7 +10,8 @@
   </view>
 
   <view class="section heatmap-section">
-    <view class="section-header"><text class="section-title">每日打卡热力图</text><text class="divider-text">近365天</text></view>
+    <view class="section-header"><text class="section-title">每日打卡热力图</text><text class="divider-text">近3个自然月</text></view>
+    <text class="heatmap-range">{{rangeText}}</text>
     <view class="heatmap-layout">
       <view class="weekday-labels"><text>一</text><text>二</text><text>三</text><text>四</text><text>五</text><text>六</text><text>日</text></view>
       <scroll-view class="heatmap-scroll" scroll-x enhanced show-scrollbar="{{false}}" scroll-left="9999">

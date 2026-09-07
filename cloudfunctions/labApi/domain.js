@@ -1146,6 +1146,23 @@ function createAttendanceSummary(state, user) {
   };
 }
 
+function createLegacyAttendanceLeaderboard(state) {
+  const users = state.users.filter((user) => user.status === "active");
+  const todayKey = chinaDateKey();
+  const minutesIndex = attendanceMinutesIndex(state, {
+    userIds: users.map((user) => user.id),
+  });
+  return users.map((user) => {
+    const minutesByDate = minutesIndex.get(user.id) || new Map();
+    return {
+      userId: user.id,
+      todayMinutes: Number(minutesByDate.get(todayKey) || 0),
+      totalMinutes: Array.from(minutesByDate.values())
+        .reduce((sum, minutes) => sum + minutes, 0),
+    };
+  });
+}
+
 function requireDateKey(value, label) {
   const dateKey = String(value || "");
   if (!/^\d{4}-\d{2}-\d{2}$/.test(dateKey)) {
@@ -2045,9 +2062,10 @@ function createSnapshot(state, openid) {
     pointLedger: [],
     attendance: {
       currentUser: createAttendanceSummary(state, user),
-      // 周榜、月榜、总榜均由 getAttendanceReport 按需计算，主快照只保留
-      // 当前用户打卡状态，显著降低首页同步的 CPU 与返回体积。
-      leaderboard: [],
+      // V0.7 使用 getAttendanceReport 按需查询周榜、月榜和总榜；正式版仍为
+      // V0.6 时保留旧版客户端读取的累计字段，避免升级期间被误显示为全员 0 分钟。
+      // 公开和待审核快照仍不下发该数据。
+      leaderboard: createLegacyAttendanceLeaderboard(state),
     },
     attendanceRules: state.attendanceRules
       .filter((rule) => canManageAttendanceRule(state, user, rule))
@@ -2255,6 +2273,84 @@ function setUserStatus(state, openid, payload) {
     `${target.nickname}：${previous} -> ${status}${reason ? `（${reason}）` : ""}`,
   );
   return { userId: target.id, status };
+}
+
+function pendingUserHasBusinessData(state, userId) {
+  return state.groups.some((group) =>
+    group.leaderId === userId || group.memberIds.includes(userId)) ||
+    state.groupApplications.some((item) =>
+      item.applicantId === userId || item.reviewedBy === userId) ||
+    state.projects.some((project) =>
+      project.leaderId === userId ||
+      project.createdBy === userId ||
+      project.memberIds.includes(userId) ||
+      project.stageStates.some((stage) =>
+        stage.reviewedBy === userId ||
+        (stage.reviewHistory || []).some((entry) => entry.reviewedBy === userId))) ||
+    state.teamInvitations.some((item) =>
+      item.inviterId === userId ||
+      item.invitedUserId === userId ||
+      (item.acceptedUserIds || []).includes(userId)) ||
+    state.tasks.some((task) =>
+      task.createdBy === userId ||
+      task.updatedBy === userId ||
+      task.closedBy === userId ||
+      task.withdrawnBy === userId ||
+      (task.recipientIds || []).includes(userId)) ||
+    state.taskCompletions.some((item) => item.userId === userId) ||
+    state.pointLedger.some((item) =>
+      item.userId === userId || item.approvedBy === userId) ||
+    state.attendanceRecords.some((item) => item.userId === userId) ||
+    state.attendanceAdjustments.some((item) =>
+      item.userId === userId || item.createdBy === userId) ||
+    state.attendanceAnomalies.some((item) =>
+      item.userId === userId || item.resolvedBy === userId) ||
+    state.attendanceRules.some((item) => item.createdBy === userId) ||
+    state.notices.some((notice) =>
+      notice.createdBy === userId ||
+      notice.revokedBy === userId ||
+      (notice.targetUserIds || []).includes(userId) ||
+      (notice.recipientIds || []).includes(userId)) ||
+    state.noticeReceipts.some((item) => item.userId === userId) ||
+    state.exportJobs.some((item) => item.createdBy === userId);
+}
+
+function deletePendingUser(state, openid, payload) {
+  const actor = requireSuperAdmin(state, openid);
+  if (payload.confirmed !== true) {
+    throw new DomainError("CONFIRMATION_REQUIRED", "请确认永久删除待审核账号");
+  }
+  const target = findUser(state, String(payload.targetUserId || ""));
+  if (!target) throw new DomainError("NOT_FOUND", "待审核账号不存在");
+  if (target.status !== "pending" || target.role !== ROLES.MEMBER) {
+    throw new DomainError("INVALID_STATE", "只能永久删除尚未审核的一般成员账号");
+  }
+  if (pendingUserHasBusinessData(state, target.id)) {
+    throw new DomainError(
+      "INVALID_STATE",
+      "该账号已经产生业务数据，不能直接删除，请先核对并归档",
+    );
+  }
+  const avatarUrl = String(target.avatarUrl || "");
+  state.users = state.users.filter((item) => item.id !== target.id);
+  state.auditLogs = state.auditLogs.filter((item) =>
+    item.actorUserId !== target.id && item.targetId !== target.id,
+  );
+  state.mutationReceipts = state.mutationReceipts.filter((item) =>
+    item.openid !== target.openid,
+  );
+  pushAudit(
+    state,
+    actor,
+    "delete_pending_user",
+    "user",
+    target.id,
+    `永久删除待审核账号：${target.nickname}`,
+  );
+  return {
+    userId: target.id,
+    fileIdsToDelete: avatarUrl ? [avatarUrl] : [],
+  };
 }
 
 function adjustUserPoints(state, openid, payload) {
@@ -4675,6 +4771,9 @@ function dispatchMutation(state, openid, unionid, action, payload) {
       break;
     case "setUserStatus":
       result = setUserStatus(next, openid, data);
+      break;
+    case "deletePendingUser":
+      result = deletePendingUser(next, openid, data);
       break;
     case "saveNotice":
       result = saveNotice(next, openid, data);

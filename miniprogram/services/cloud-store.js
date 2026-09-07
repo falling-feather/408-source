@@ -425,6 +425,13 @@ async function setUserStatus(targetUserId, status, reason) {
   return getUser(result.userId);
 }
 
+async function deletePendingUser(targetUserId) {
+  return mutate("deletePendingUser", {
+    targetUserId,
+    confirmed: true,
+  });
+}
+
 function listNotices() {
   return clone(state().notices).sort((a, b) =>
     String(b.publishAt || b.createdAt || "").localeCompare(
@@ -1231,6 +1238,7 @@ module.exports = {
   listUsers,
   setUserRole,
   setUserStatus,
+  deletePendingUser,
   listNotices,
   getUnreadNoticeCount,
   getNotice,

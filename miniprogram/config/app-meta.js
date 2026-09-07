@@ -1,4 +1,4 @@
 module.exports = {
-  version: "V0.7.0",
+  version: "V0.7.1",
   runningSince: "2026-07-12T00:00:00+08:00",
 };

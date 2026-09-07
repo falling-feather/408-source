@@ -15,6 +15,7 @@ Page({
     competitionId: "",
     competition: null,
     user: null,
+    isGuest: true,
     isAdmin: false,
     project: null,
     participants: [],
@@ -33,6 +34,7 @@ Page({
     allowIndividual: false,
     allowTeam: false,
     participationText: "",
+    participantCountText: "登录后可见",
     deleteImpact: null,
     showDeleteDialog: false,
     showDeleteDetails: false,
@@ -55,6 +57,9 @@ Page({
 
   async onShow() {
     const user = await getViewer();
+    const activeViewer = Boolean(
+      user && (!user.status || user.status === "active"),
+    );
     if (user && (!user.status || user.status === "active") &&
         this.data.incomingInviteToken && !this.processingSharedInvite) {
       this.processingSharedInvite = true;
@@ -128,6 +133,7 @@ Page({
     this.setData({
       competition,
       user,
+      isGuest: !activeViewer,
       isAdmin: Boolean(user && isAdminRole(user.role)),
       project,
       participants,
@@ -139,6 +145,7 @@ Page({
       allowIndividual: competition.participationMode !== "team",
       allowTeam: competition.participationMode !== "individual",
       participationText: participationLabel(competition.participationMode),
+      participantCountText: activeViewer ? `${participants.length} 人` : "登录后可见",
     });
     const avatarUrls = await store.resolveAvatarUrls(
       participants.map((item) => store.getUser(item.id) || item),

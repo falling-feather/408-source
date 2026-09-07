@@ -108,7 +108,7 @@
             <text class="badge">{{item.level}}级</text>
             <text class="list-title competition-name">{{item.title}}</text>
           </view>
-          <text class="list-meta">{{item.startDate}} 至 {{item.endDate}} · {{item.participantCount}}人参与</text>
+          <text class="list-meta">{{item.startDate}} 至 {{item.endDate}} · {{item.participantSummary}}</text>
         </view>
         <text class="status-{{item.statusTone}} list-status">{{item.statusLabel}}</text>
       </button>

@@ -49,8 +49,9 @@
       <button wx:if="{{localLoginEnabled}}" class="btn local-button full-width-control" bindtap="toggleLocalLogin">本地验收登录</button>
     </view>
 
-    <button wx:if="{{needsProfile || showLocalLogin}}" class="back-login" bindtap="backToWechatLogin">返回微信快捷登录</button>
+    <button wx:if="{{needsProfile || showLocalLogin}}" class="back-login full-width-control" bindtap="backToWechatLogin">返回微信快捷登录</button>
+    <button class="btn btn-secondary browse-button full-width-control" bindtap="continueBrowsing">暂不登录，继续浏览</button>
     <text class="login-note">{{modeNote}}</text>
-    <text class="privacy-note">登录即表示同意仅将微信身份用于账号唯一绑定和实验室成员管理。</text>
+    <text class="privacy-note">登录完全自愿。仅在你主动点击微信快捷登录后，微信身份才用于账号唯一绑定和实验室成员管理。</text>
   </view>
 </view>

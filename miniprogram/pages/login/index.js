@@ -85,6 +85,22 @@ Page({
     });
   },
 
+  continueBrowsing() {
+    this.setData({
+      showLocalLogin: false,
+      needsProfile: false,
+      pendingIdentity: null,
+      nickname: "",
+    });
+    const pages = typeof getCurrentPages === "function" ? getCurrentPages() : [];
+    const goHome = () => wx.switchTab({ url: "/pages/index/index" });
+    if (pages.length > 1) {
+      wx.navigateBack({ delta: 1, fail: goHome });
+      return;
+    }
+    goHome();
+  },
+
   async enterLocalWorkspace() {
     try {
       await store.login(this.data.nickname);

@@ -6,6 +6,7 @@
 .summary-label { margin-top: 6rpx; color: #718096; font-size: 21rpx; }
 
 .heatmap-layout { display: flex; width: 100%; min-width: 0; margin-top: 20rpx; }
+.heatmap-range { display: block; margin-top: 6rpx; color: #8798ad; font-size: 20rpx; line-height: 30rpx; }
 .weekday-labels { display: grid; flex: 0 0 34rpx; grid-template-rows: repeat(7, 24rpx); gap: 7rpx; padding-top: 34rpx; color: #8798ad; font-size: 18rpx; line-height: 24rpx; }
 .heatmap-scroll { min-width: 0; flex: 1 1 auto; white-space: nowrap; }
 .heatmap-content { display: inline-block; min-width: 100%; }

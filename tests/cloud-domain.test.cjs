@@ -849,14 +849,82 @@ test("unbound WeChat identities receive only a public browse snapshot", () => {
   assert.equal(session.needsProfile, true);
   assert.equal(session.snapshot.currentUserId, "");
   assert.equal(session.snapshot.competitions.length, 1);
+  assert.equal(session.snapshot.competitions[0].stages[0].name, "提交");
   assert.equal(session.snapshot.projects.length, 0);
   assert.deepEqual(session.snapshot.pointLedger, []);
   assert.deepEqual(session.snapshot.users, []);
   assert.deepEqual(session.snapshot.participations, []);
   assert.deepEqual(session.snapshot.attendance.leaderboard, []);
   assert.equal(session.snapshot.tasks.length, 1);
+  assert.equal(session.snapshot.tasks[0].description, "访客只能看到展示字段");
   assert.equal("recipientIds" in session.snapshot.tasks[0], false);
   assert.equal("createdBy" in session.snapshot.tasks[0], false);
+});
+
+test("authenticated snapshots retain the legacy attendance leaderboard for V0.6 clients", () => {
+  let state = domain.createInitialState();
+  state = login(state, "openid-admin", domain.SUPER_ADMIN_NICKNAME).state;
+  state = login(state, "openid-member", "兼容测试成员").state;
+  const member = domain.findUserByOpenid(state, "openid-member");
+  member.status = "active";
+  state.attendanceRecords.push({
+    id: "legacy-leaderboard-session",
+    sessionId: "legacy-leaderboard-session",
+    userId: member.id,
+    date: "2026-09-01",
+    status: "completed",
+    checkInAt: "2026-09-01T01:00:00.000Z",
+    checkOutAt: "2026-09-01T03:00:00.000Z",
+  });
+
+  const snapshot = domain.createSnapshot(state, "openid-admin");
+  const row = snapshot.attendance.leaderboard.find(
+    (item) => item.userId === member.id,
+  );
+  assert.equal(row.totalMinutes, 120);
+  assert.equal(row.todayMinutes, 0);
+  assert.deepEqual(domain.createPublicSnapshot(state).attendance.leaderboard, []);
+});
+
+test("administrators can permanently remove an empty pending identity only", () => {
+  let state = domain.createInitialState();
+  state = login(state, "openid-admin", domain.SUPER_ADMIN_NICKNAME).state;
+  state = mutate(state, "openid-pending", "login", {
+    nickname: "临时待审核账号",
+  }).state;
+  const pending = domain.findUserByOpenid(state, "openid-pending");
+  const result = mutate(state, "openid-admin", "deletePendingUser", {
+    targetUserId: pending.id,
+    confirmed: true,
+  });
+  state = result.state;
+  assert.equal(domain.findUserByOpenid(state, "openid-pending"), undefined);
+  assert.equal(
+    state.auditLogs.some((item) =>
+      item.action === "delete_pending_user" && item.targetId === pending.id),
+    true,
+  );
+
+  state = mutate(state, "openid-pending-with-data", "login", {
+    nickname: "有数据的待审核账号",
+  }).state;
+  const referenced = domain.findUserByOpenid(state, "openid-pending-with-data");
+  state.attendanceRecords.push({
+    id: "unexpected-pending-record",
+    sessionId: "unexpected-pending-record",
+    userId: referenced.id,
+    date: "2026-09-01",
+    status: "completed",
+    checkInAt: "2026-09-01T01:00:00.000Z",
+    checkOutAt: "2026-09-01T02:00:00.000Z",
+  });
+  assert.throws(
+    () => mutate(state, "openid-admin", "deletePendingUser", {
+      targetUserId: referenced.id,
+      confirmed: true,
+    }),
+    (error) => error.code === "INVALID_STATE",
+  );
 });
 
 test("member snapshots hide internal recipient, status and project identifiers", () => {

@@ -24,9 +24,14 @@
       </view>
       <view>
         <text class="meta-label">已参与</text>
-        <text class="meta-value">{{participants.length}} 人</text>
+        <text class="meta-value">{{participantCountText}}</text>
       </view>
     </view>
+  </view>
+
+  <view wx:if="{{isGuest}}" class="section guest-preview-section">
+    <text class="section-title">访客预览</text>
+    <text class="panel-copy">比赛介绍、时间、价值、参与方式和全部项目节点均可完整浏览。只有参与、组队和材料提交等操作需要登录。</text>
   </view>
 
   <view wx:if="{{incomingInviteToken && !user}}" class="section invitation-section">
@@ -122,7 +127,7 @@
       <text class="section-title">参与成员</text>
       <text class="divider-text">本比赛共参与{{participants.length}}人</text>
     </view>
-    <view wx:if="{{participants.length}}" class="list">
+    <view wx:if="{{!isGuest && participants.length}}" class="list">
       <view wx:for="{{participants}}" wx:key="id" class="list-row participant-row">
         <view wx:if="{{item.avatarDisplayUrl}}" class="participant-avatar participant-avatar-image-wrap"><image class="participant-avatar-image" src="{{item.avatarDisplayUrl}}" mode="aspectFill" data-id="{{item.id}}" binderror="onParticipantAvatarError" /></view>
         <view wx:else class="participant-avatar">{{item.avatarText}}</view>
@@ -132,6 +137,7 @@
         </view>
       </view>
     </view>
+    <view wx:elif="{{isGuest}}" class="empty-state">为保护成员隐私，登录并通过成员审核后可查看参与状态。</view>
     <view wx:else class="empty-state">尚无成员参与</view>
   </view>
 
