@@ -5,6 +5,8 @@
   border-radius: 22rpx;
   background: #ffffff;
 }
+.home-pet-section { background:#f5f8ff; border-color:#dce7f7; }
+.home-pet-row { display:flex; align-items:center; gap:18rpx; padding:0; text-align:left; }
 
 .home-avatar-image-wrap {
   overflow: hidden;

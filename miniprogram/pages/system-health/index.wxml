@@ -79,6 +79,7 @@
         </view>
       </view>
       <button class="btn btn-primary full-width-control refresh-button" loading="{{loading}}" bindtap="refresh">刷新系统状态</button>
+      <button class="btn btn-secondary full-width-control refresh-button" bindtap="openAttendanceAnomalies">查看并处理打卡异常</button>
     </view>
   </block>
 </view>

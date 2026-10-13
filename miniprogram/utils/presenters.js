@@ -81,6 +81,10 @@ function formatFileSize(size) {
   return (value / 1024 / 1024).toFixed(1) + " MB";
 }
 
+function attendanceResolutionLabel(action) {
+  return { count: "已补记", cancel: "已作废", note: "已核对" }[action] || "待处理";
+}
+
 module.exports = {
   roleLabel,
   formatDateTime,
@@ -89,4 +93,5 @@ module.exports = {
   competitionStatus,
   participationLabel,
   formatFileSize,
+  attendanceResolutionLabel,
 };

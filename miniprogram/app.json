@@ -5,6 +5,7 @@
     "pages/projects/index",
     "pages/leaderboard/index",
     "pages/profile/index",
+    "pages/pets/index",
     "pages/login/index",
     "pages/competition-detail/index",
     "pages/competition-form/index",
@@ -22,6 +23,7 @@
     "pages/notices/index",
     "pages/notice-form/index",
     "pages/attendance/index",
+    "pages/attendance-anomalies/index",
     "pages/audit-logs/index",
     "pages/system-health/index"
   ],
@@ -32,6 +34,7 @@
     "navigationBarTitleText": "实验室协作",
     "navigationBarTextStyle": "black"
   },
+  "usingComponents": { "pet-sprite": "/components/pet-sprite/index" },
   "tabBar": {
     "color": "#718096",
     "selectedColor": "#4A83F3",

@@ -256,7 +256,13 @@ test("赛事组队支持直接邀请、分享邀请、复制、转组队与退�
   assert.match(projectScript, /直接设为：全部节点完成/);
   assert.match(projectScript, /ROLES\.SUPER_ADMIN/);
   assert.match(projectScript, /store\.forceProjectStage/);
-  assert.match(read("miniprogram/config/app-meta.js"), /version:\s*"V0\.7\.1"/);
+  const appVersion = require(path.join(root, "miniprogram/config/app-meta.js")).version;
+  const packageVersion = JSON.parse(read("cloudfunctions/labApi/package.json")).version;
+  const lock = JSON.parse(read("cloudfunctions/labApi/package-lock.json"));
+  assert.match(appVersion, /^V\d+\.\d+\.\d+$/);
+  assert.equal(appVersion, `V${packageVersion}`);
+  assert.equal(lock.version, packageVersion);
+  assert.equal(lock.packages[""].version, packageVersion);
 });
 
 test("V0.7维护功能具备通知、打卡热力图、Excel导出和线下节点申请", () => {
@@ -295,7 +301,6 @@ test("头像采用唯一云路径、持久缓存和失败重取", () => {
   assert.match(cloudStore, /AVATAR_CACHE_KEY/);
   assert.match(cloudStore, /avatar-\$\{Date\.now\(\)\}/);
   assert.match(cloudStore, /function refreshAvatarUrl/);
-  assert.match(cloudStore, /fileList: fileIds/);
   const homeTemplate = read("miniprogram/pages/index/index.wxml");
   const rankingTemplate = read("miniprogram/pages/leaderboard/index.wxml");
   assert.match(homeTemplate, /binderror="onAvatarError"/);

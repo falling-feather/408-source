@@ -3,13 +3,14 @@
     <view wx:if="{{user}}" class="identity-row">
       <view wx:if="{{avatarDisplayUrl}}" class="avatar home-avatar-image-wrap"><image class="home-avatar-image" src="{{avatarDisplayUrl}}" mode="aspectFill" binderror="onAvatarError" /></view>
       <view wx:else class="avatar">{{avatarText}}</view>
+      <pet-sprite wx:if="{{user.displayPet}}" class="avatar-companion" pet="{{user.displayPet}}" size="62" />
       <view class="identity-main">
         <text class="identity-name">{{user.nickname}}</text>
         <text class="identity-role">{{roleText}}</text>
       </view>
       <view class="score-box">
-        <view><text class="points-value">{{user.points}}</text><text class="points-unit">分</text></view>
-        <text class="score-label">当前积分</text>
+        <view><text class="points-value">{{petWallet ? petWallet.available.points : user.points}}</text><text class="points-unit">分</text></view>
+        <text class="score-label">可用积分</text>
       </view>
     </view>
     <view wx:else class="identity-row visitor-row">
@@ -30,6 +31,14 @@
       </view>
       <button class="btn btn-primary full-width-control attendance-button" loading="{{attendanceBusy}}" disabled="{{attendanceButtonDisabled}}" bindtap="handleAttendance">{{attendanceButtonText}}</button>
     </view>
+  </view>
+
+  <view class="section home-pet-section">
+    <view class="section-header"><text class="section-title">我的宠物</text><button class="section-link" bindtap="openPets">进入乐园</button></view>
+    <button class="home-pet-row full-width-control" bindtap="openPets">
+      <pet-sprite wx:if="{{user && user.displayPet}}" pet="{{user.displayPet}}" size="120" />
+      <view class="list-main"><text class="list-title">{{user && user.displayPet ? user.displayPet.name + ' · Lv.' + user.displayPet.level : '领取你的像素小伙伴'}}</text><text class="list-meta">抽奖 · 养成 · 展示</text><text wx:if="{{petWallet}}" class="list-meta">可用 {{petWallet.available.points}} 积分 · {{petWallet.available.minutes}} 打卡分钟</text><text wx:else class="list-meta">登录后开启宠物陪伴</text></view><text class="chevron">›</text>
+    </button>
   </view>
 
   <view class="workspace-grid">

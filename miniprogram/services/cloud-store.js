@@ -603,6 +603,14 @@ async function leaveCompetitionTeam(projectId) {
   return mutate("leaveCompetitionTeam", { projectId });
 }
 
+function getTeamDissolutionImpact(projectId) {
+  return callCloud("getTeamDissolutionImpact", { projectId });
+}
+
+async function dissolveTeam(projectId, confirmationToken) {
+  return mutate("dissolveTeam", { projectId, confirmed: true, confirmationToken });
+}
+
 function listTeamInvitations(competitionId, userId) {
   return clone(state().teamInvitations.filter((invitation) => {
     if (competitionId && invitation.competitionId !== competitionId) return false;
@@ -907,6 +915,10 @@ function getAttendanceHistory(payload) {
   return callCloud("getAttendanceHistory", payload || {});
 }
 
+function getAttendanceAnomalies(payload) {
+  return callCloud("getAttendanceAnomalies", payload || {});
+}
+
 function exportAttendanceExcel(payload) {
   // Excel 需要在云端汇总、排版、上传，使用独立长超时，避免普通接口也被迫等待。
   return callCloud("exportAttendanceExcel", payload || {}, "", 60000);
@@ -1103,20 +1115,7 @@ function getCachedAvatarUrl(avatarUrl, cacheToken) {
 }
 
 function requestAvatarUrls(fileIds) {
-  ensureCloud();
-  return new Promise((resolve, reject) => {
-    wx.cloud.getTempFileURL({
-      fileList: fileIds,
-      success(result) {
-        const urls = (result && result.fileList || []).reduce((map, file) => {
-          if (file.fileID && file.tempFileURL) map[file.fileID] = file.tempFileURL;
-          return map;
-        }, {});
-        resolve(urls);
-      },
-      fail: reject,
-    });
-  });
+  return callCloud("getAvatarUrls", { fileIds }).then((result) => result.urls || {});
 }
 
 function resolveAvatarUrl(avatarUrl, cacheToken, options) {
@@ -1211,6 +1210,14 @@ function getSystemHealth() {
   return callCloud("getSystemHealth", {});
 }
 
+function getPetState() { return callCloud("getPetState", {}); }
+function getPetTransactions(options) { return callCloud("getPetTransactions", options || {}); }
+function getPetWallet() { return clone(state().petWallet || null); }
+function claimStarterPet() { return mutate("claimStarterPet", {}); }
+function drawPet(currency, terms) { return mutate("drawPet", { currency, terms }); }
+function careForPet(petId, action, terms) { return mutate("careForPet", { petId, action, terms }); }
+function setPetDisplay(petId, enabled) { return mutate("setPetDisplay", { petId, enabled }); }
+
 function cleanupOrphanUploads(files) {
   const candidates = (Array.isArray(files) ? files : [])
     .map((file) => ({
@@ -1271,6 +1278,8 @@ module.exports = {
   acceptTeamInvite,
   declineTeamInvite,
   leaveCompetitionTeam,
+  getTeamDissolutionImpact,
+  dissolveTeam,
   listTeamInvitations,
   getProject,
   getUserProjectForCompetition,
@@ -1308,6 +1317,7 @@ module.exports = {
   resetActiveAttendanceRecords,
   getAttendanceReport,
   getAttendanceHistory,
+  getAttendanceAnomalies,
   exportAttendanceExcel,
   getAuditLogs,
   adjustAttendance,
@@ -1326,6 +1336,13 @@ module.exports = {
   getMaterialUrl,
   getTaskMaterialUrl,
   getSystemHealth,
+  getPetState,
+  getPetTransactions,
+  getPetWallet,
+  claimStarterPet,
+  drawPet,
+  careForPet,
+  setPetDisplay,
   cleanupOrphanUploads,
   __getState: state,
 };

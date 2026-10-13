@@ -1,5 +1,5 @@
 const store = require("../../services/backend");
-const { getViewer, requireUser } = require("../../utils/auth");
+const { getViewer, requireUser, requireAdmin } = require("../../utils/auth");
 const { roleLabel } = require("../../utils/presenters");
 const { ROLES, isAdminRole } = require("../../config/auth");
 const appMeta = require("../../config/app-meta");
@@ -35,6 +35,7 @@ Page({
     appVersion: appMeta.version,
     runtimeText: formatRuntime(new Date(appMeta.runningSince).getTime()),
     unreadNoticeCount: 0,
+    petWallet: null,
   },
 
   async onShow() {
@@ -100,6 +101,7 @@ Page({
       authStatusTone:
         user.authSource === "wechat_cloud" ? "success" : "warning",
       unreadNoticeCount,
+      petWallet: store.getPetWallet ? store.getPetWallet() : null,
     });
     updateNoticeBadge(unreadNoticeCount);
     if (user.avatarUrl && !this.data.avatarTempPath) {
@@ -249,6 +251,11 @@ Page({
     });
   },
 
+  async openPets() {
+    if (!await requireUser()) return;
+    wx.navigateTo({ url: "/pages/pets/index" });
+  },
+
   async openAttendanceRules() {
     if (!await requireUser()) return;
     wx.navigateTo({ url: "/pages/attendance-rules/index" });
@@ -257,6 +264,11 @@ Page({
   async openAuditLogs() {
     if (!await requireUser()) return;
     wx.navigateTo({ url: "/pages/audit-logs/index" });
+  },
+
+  async openAttendanceAnomalies() {
+    if (!await requireAdmin()) return;
+    wx.navigateTo({ url: "/pages/attendance-anomalies/index" });
   },
 
   async openSystemHealth() {

@@ -1,4 +1,5 @@
 const store = require("../../services/backend");
+const { loadMemberAvatars, refreshMemberAvatar } = require("../../utils/member-avatars");
 const { requireAdmin } = require("../../utils/auth");
 const { formatDateTime, roleLabel } = require("../../utils/presenters");
 
@@ -79,6 +80,8 @@ Page({
       selectedMember,
       details: [],
     });
+    await loadMemberAvatars(this, "members");
+    this.setData({ selectedMember: this.data.members[this.data.selectedIndex] || null });
     if (selectedMember) {
       try {
         const entries = await store.fetchPointDetails(selectedMember.id, { limit: 30 });
@@ -89,6 +92,12 @@ Page({
         wx.showToast({ title: error.message || "积分明细加载失败", icon: "none" });
       }
     }
+  },
+
+  async onMemberAvatarError() {
+    if (!this.data.selectedMember) return;
+    await refreshMemberAvatar(this, "members", this.data.selectedMember.id);
+    this.setData({ selectedMember: this.data.members[this.data.selectedIndex] || null });
   },
 
   async onMemberChange(event) {

@@ -1,0 +1,6 @@
+:host { display: inline-block; flex: 0 0 auto; line-height: 0; }
+.pet-frame { overflow: hidden; flex: 0 0 auto; }
+.pet-strip { display: block; max-width: none; image-rendering: pixelated; animation-name: pet-frames; animation-iteration-count: infinite; }
+.pet-strip-paused { animation-play-state: paused; }
+@keyframes pet-frames { from { transform: translateX(0); } to { transform: translateX(-100%); } }
+@media (prefers-reduced-motion: reduce) { .pet-strip { animation: none; } }

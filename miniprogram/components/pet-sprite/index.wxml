@@ -1,0 +1,3 @@
+<view wx:if="{{source}}" class="pet-frame" style="width:{{frameWidth}}rpx;height:{{frameWidth}}rpx;" aria-label="{{pet.name}}">
+  <image class="pet-strip {{paused ? 'pet-strip-paused' : ''}}" src="{{source}}" mode="scaleToFill" style="width:{{stripWidth}}rpx;height:{{frameWidth}}rpx;animation-duration:{{duration}}ms;animation-timing-function:steps({{frames}},end);" />
+</view>

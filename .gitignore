@@ -16,3 +16,11 @@ node_modules/
 # Local CloudBase database exports can contain member identifiers.
 database_export-*.json
 database_backup*.json
+
+# Local verification tools and private preview QR codes.
+.codex/tmp/
+.codex/previews/
+
+# Python verification caches.
+__pycache__/
+*.pyc

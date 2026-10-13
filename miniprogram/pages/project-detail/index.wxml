@@ -28,6 +28,18 @@
     </view>
   </view>
 
+  <view wx:if="{{isAdmin && project.mode === 'team'}}" class="section dissolve-section">
+    <text class="section-title">竞赛队伍管理</text>
+    <text class="list-meta">队伍不再参与时可解散，实验室长期小组不受影响。</text>
+    <button wx:if="{{!dissolutionImpact}}" class="btn btn-danger full-width-control dissolve-button" loading="{{dissolvingTeam}}" disabled="{{dissolvingTeam}}" bindtap="openDissolution">解散竞赛队伍</button>
+    <block wx:else>
+      <view class="notice notice-danger dissolve-impact">将移除 {{dissolutionImpact.members.length}} 人参赛关系、撤销 {{dissolutionImpact.totalPointsRemoved}} 分、回收 {{dissolutionImpact.materialCount}} 份材料，{{dissolutionImpact.invitationCount}} 条邀请失效。</view>
+      <view wx:for="{{dissolutionImpact.members}}" wx:key="userId" class="dissolve-member-row"><text class="list-main">{{item.nickname}}</text><text class="dissolve-points">撤销 {{item.pointsRemoved}} 分</text></view>
+      <button class="btn btn-danger full-width-control dissolve-button" loading="{{dissolvingTeam}}" disabled="{{dissolvingTeam}}" bindtap="confirmDissolution">确认解散并撤销本队积分</button>
+      <button class="btn btn-secondary full-width-control dissolve-button" disabled="{{dissolvingTeam}}" bindtap="cancelDissolution">保留队伍</button>
+    </block>
+  </view>
+
   <view wx:if="{{isSuperAdmin}}" class="section super-control-section">
     <view class="section-header">
       <text class="section-title">最高管理员强制调度</text>
@@ -47,8 +59,11 @@
     </view>
     <view class="member-line">
       <view wx:for="{{members}}" wx:key="id" class="member-item">
+        <view class="avatar-pair">
         <view wx:if="{{item.avatarDisplayUrl}}" class="member-avatar member-avatar-image-wrap"><image class="member-avatar-image" src="{{item.avatarDisplayUrl}}" mode="aspectFill" data-id="{{item.id}}" binderror="onMemberAvatarError" /></view>
         <view wx:else class="member-avatar">{{item.avatarText}}</view>
+        <pet-sprite wx:if="{{item.displayPet}}" class="avatar-companion" pet="{{item.displayPet}}" size="54" />
+        </view>
         <text class="member-name">{{item.nickname}}</text>
         <button wx:if="{{isAdmin && members.length > 1}}" class="member-remove" data-id="{{item.id}}" bindtap="removeProjectMember">移出</button>
       </view>

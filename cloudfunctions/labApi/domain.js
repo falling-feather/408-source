@@ -1,4 +1,7 @@
 const SUPER_ADMIN_NICKNAME = "落入白川的羽";
+const { requestFingerprint } = require("./request-fingerprint");
+const { DomainError } = require("./domain-error");
+const pets = require("./pets");
 
 const ROLES = {
   SUPER_ADMIN: "super_admin",
@@ -6,7 +9,7 @@ const ROLES = {
   MEMBER: "member",
 };
 
-const SCHEMA_VERSION = 13;
+const SCHEMA_VERSION = 14;
 const ACTIVE_ATTENDANCE_PURGE_VERSION = 1;
 const MAX_TEAM_SIZE = 20;
 const MAX_FILE_SIZE = 20 * 1024 * 1024;
@@ -34,14 +37,6 @@ const STAGE_SUBMISSION_POLICIES = [
   "offline_approval",
   "admin_direct",
 ];
-
-class DomainError extends Error {
-  constructor(code, message) {
-    super(message);
-    this.name = "DomainError";
-    this.code = code;
-  }
-}
 
 function clone(value) {
   if (value === undefined || value === null) return value;
@@ -129,6 +124,7 @@ function createInitialState() {
     settings: {
       superAdminOpenid: "",
       activeAttendancePurgeVersion: ACTIVE_ATTENDANCE_PURGE_VERSION,
+      petSchemaVersion: pets.PET_SCHEMA_VERSION,
     },
     users: [],
     groups: [],
@@ -199,6 +195,7 @@ function ensureState(state) {
     ? next.mutationReceipts
     : [];
   next.auditLogs = Array.isArray(next.auditLogs) ? next.auditLogs : [];
+  pets.normalizeState(next);
   next.users.forEach((user) => {
     user.avatarUrl = String(user.avatarUrl || "");
     user.status = USER_STATUSES.includes(user.status) ? user.status : "active";
@@ -715,6 +712,7 @@ function publicUser(state, user, options) {
     groupId: group ? group.id : "",
     groupName: group ? group.name : "未分组",
     isGroupLeader: Boolean(group && group.leaderId === user.id),
+    displayPet: user.status === "active" ? pets.getDisplayPet(state, user.id) : null,
   };
   if (settings.includeStatusDetails) {
     result.statusReason = String(user.statusReason || "");
@@ -722,6 +720,24 @@ function publicUser(state, user, options) {
     result.statusUpdatedBy = String(user.statusUpdatedBy || "");
   }
   return result;
+}
+
+function getAvatarFileIds(state, openid, payload) {
+  const next = ensureState(state);
+  const actor = requireBoundUser(next, openid);
+  const fileIds = payload && payload.fileIds;
+  if (!Array.isArray(fileIds) || fileIds.length < 1 || fileIds.length > 50 ||
+      fileIds.some((fileId) => typeof fileId !== "string")) {
+    throw new DomainError("VALIDATION_ERROR", "每次请选择 1 到 50 个头像文件");
+  }
+  const visible = next.users.filter((user) => user.id === actor.id ||
+    (actor.status === "active" && (isAdminRole(actor.role) || user.status === "active")));
+  const allowed = new Set(visible.map((user) => user.avatarUrl).filter((url) =>
+    String(url || "").startsWith("cloud://")));
+  if (fileIds.some((fileId) => !allowed.has(fileId))) {
+    throw new DomainError("FORBIDDEN", "无权读取该头像或文件不是当前成员头像");
+  }
+  return Array.from(new Set(fileIds));
 }
 
 function publicTask(task, options) {
@@ -777,6 +793,7 @@ function createParticipationSummaries(state) {
         id: user.id,
         nickname: user.nickname,
         avatarUrl: user.avatarUrl || "",
+        displayPet: pets.getDisplayPet(state, user.id),
         updatedAt: user.updatedAt || user.joinedAt || "",
         competitionId: project.competitionId,
         mode: project.mode,
@@ -968,7 +985,10 @@ function cleanupActiveAttendanceRecords(state, options) {
         sessionId: String(record.sessionId || ""),
         date: String(record.date || chinaDateKey(record.checkInAt)),
         checkInAt: String(record.checkInAt || ""),
+        scheduledStartAt: Number(record.scheduledStartAt || 0),
         scheduledEndAt: Number(record.scheduledEndAt || 0),
+        ruleId: String(record.ruleId || ""),
+        slotId: String(record.slotId || ""),
         cleanupAt: Number(record.cleanupAt || 0),
         ruleName: String(record.ruleName || ""),
         slotName: String(record.slotName || ""),
@@ -1338,6 +1358,8 @@ function getAttendanceHistory(state, openid, payload) {
       slotName: String(item.slotName || ""),
       detectedAt: String(item.detectedAt || ""),
       resolvedAt: String(item.resolvedAt || ""),
+      resolutionAction: String(item.resolutionAction || (item.resolvedAt ? "note" : "")),
+      checkOutAt: String(item.recoveredCheckOutAt || ""),
       resolution: String(item.resolution || ""),
       resolverName: resolver ? resolver.nickname : "",
     };
@@ -1346,6 +1368,8 @@ function getAttendanceHistory(state, openid, payload) {
     user: publicUser(next, target),
     startDate,
     endDate,
+    totalMinutes: Array.from(attendanceDailyMinutesMap(next, targetUserId,
+      dateKeysBetween(startDate, endDate, 400)).values()).reduce((sum, minutes) => sum + minutes, 0),
     records: records.map((record) => ({
       id: record.id,
       date: record.date,
@@ -1391,6 +1415,55 @@ function adjustAttendance(state, openid, payload) {
   return { adjustmentId: entry.id, userId: target.id, date };
 }
 
+function attendanceAnomalySessionKey(anomaly) {
+  return [anomaly.userId, anomaly.date, anomaly.sessionId || anomaly.id].join(":");
+}
+
+function getAttendanceAnomalies(state, openid, payload) {
+  const next = ensureState(state);
+  requireAdmin(next, openid);
+  const data = payload || {};
+  const status = data.status || "pending";
+  if (!["pending", "resolved"].includes(status)) {
+    throw new DomainError("VALIDATION_ERROR", "异常状态无效");
+  }
+  const requestedDate = data.date ? requireDateKey(data.date, "筛选日期") : "";
+  const limit = Number.isInteger(data.limit) ? Math.min(100, Math.max(1, data.limit)) : 50;
+  const offset = Number.isInteger(data.offset) ? Math.max(0, data.offset) : 0;
+  const groups = new Map();
+  next.attendanceAnomalies.forEach((anomaly) => {
+    if (Boolean(anomaly.resolvedAt) !== (status === "resolved") ||
+        (data.userId && anomaly.userId !== data.userId) ||
+        (requestedDate && anomaly.date !== requestedDate)) return;
+    const sessionKey = attendanceAnomalySessionKey(anomaly);
+    const key = status === "resolved"
+      ? `${sessionKey}:${anomaly.resolutionAction || "note"}:${anomaly.resolvedAt}`
+      : sessionKey;
+    if (!groups.has(key)) groups.set(key, []);
+    groups.get(key).push(anomaly);
+  });
+  const entries = Array.from(groups.values()).map((anomalies) => {
+    const first = anomalies[0];
+    const user = findUser(next, first.userId);
+    const resolver = findUser(next, first.resolvedBy);
+    return {
+      id: first.id, anomalyIds: anomalies.map((item) => item.id), userId: first.userId,
+      nickname: user ? user.nickname : "已离开成员", date: first.date,
+      checkInAt: first.checkInAt || "",
+      scheduledEndAt: Math.max(...anomalies.map((item) => Number(item.scheduledEndAt || 0))),
+      hasOriginalWindow: anomalies.every((item) => Number(item.scheduledStartAt) > 0),
+      ruleNames: Array.from(new Set(anomalies.map((item) =>
+        `${item.ruleName || "打卡规则"}${item.slotName ? ` · ${item.slotName}` : ""}`))),
+      detectedAt: first.detectedAt || "", resolvedAt: first.resolvedAt || "",
+      resolutionAction: first.resolutionAction || (first.resolvedAt ? "note" : ""),
+      resolution: first.resolution || "", resolverName: resolver ? resolver.nickname : "",
+      recoveredCheckOutAt: first.recoveredCheckOutAt || "", creditedMinutes: Number(first.creditedMinutes || 0),
+    };
+  }).sort((a, b) => String(b.date).localeCompare(String(a.date)) ||
+    String(b.checkInAt).localeCompare(String(a.checkInAt)) || a.id.localeCompare(b.id));
+  return { total: entries.length, offset, limit, entries: entries.slice(offset, offset + limit) };
+}
+
 function resolveAttendanceAnomaly(state, openid, payload) {
   const actor = requireAdmin(state, openid);
   const anomaly = state.attendanceAnomalies.find(
@@ -1401,9 +1474,59 @@ function resolveAttendanceAnomaly(state, openid, payload) {
     throw new DomainError("ALREADY_RESOLVED", "这条打卡异常已经处理");
   }
   const resolution = requireText(payload.resolution, "处理说明", 500);
-  anomaly.resolvedAt = now();
-  anomaly.resolvedBy = actor.id;
-  anomaly.resolution = resolution;
+  // 未传 decision 的旧客户端仍可仅记核对说明；新界面提供补记与作废。
+  const decision = String(payload.decision || "note");
+  if (!["count", "cancel", "note"].includes(decision)) {
+    throw new DomainError("VALIDATION_ERROR", "请选择补记时长或作废");
+  }
+  const sessionKey = attendanceAnomalySessionKey(anomaly);
+  const related = state.attendanceAnomalies.filter((item) =>
+    !item.resolvedAt && attendanceAnomalySessionKey(item) === sessionKey);
+  const beforeMinutes = attendanceMinutes(state, anomaly.userId, anomaly.date);
+  const resolvedAt = now();
+  let records = [];
+  if (decision === "count") {
+    const checkInAt = new Date(payload.checkInAt || anomaly.checkInAt).getTime();
+    const checkOutAt = new Date(payload.checkOutAt || "").getTime();
+    const date = requireDateKey(anomaly.date, "异常日期");
+    const dayStart = timeAt(date, "00:00");
+    if (!Number.isFinite(checkInAt) || !Number.isFinite(checkOutAt) ||
+        checkInAt < dayStart || checkOutAt > dayStart + 86400000 ||
+        checkOutAt <= checkInAt || checkOutAt > Date.now()) {
+      throw new DomainError("VALIDATION_ERROR", "请填写异常当天有效的开始和签退时间，不能晚于当前时间");
+    }
+    records = related.map((item) => {
+      if (state.attendanceRecords.some((record) => record.sourceAnomalyId === item.id)) {
+        throw new DomainError("INVALID_STATE", "该异常已有补记记录，请刷新后核对");
+      }
+      const recordedStart = new Date(item.checkInAt || checkInAt).getTime();
+      const start = Math.max(checkInAt, recordedStart, Number(item.scheduledStartAt || 0));
+      const end = Math.min(checkOutAt, Number(item.scheduledEndAt || checkOutAt));
+      if (!Number.isFinite(start) || !Number.isFinite(end)) {
+        throw new DomainError("VALIDATION_ERROR", "原记录时间无效，请先核对历史数据");
+      }
+      if (end <= start) return null;
+      return {
+        id: createId("attendance-recovered"), userId: item.userId, date,
+        sessionId: item.sessionId || `recovered-${item.id}`,
+        ruleId: item.ruleId || "", ruleName: item.ruleName || "历史核验",
+        slotId: item.slotId || "", slotName: item.slotName || "",
+        status: "completed", checkInAt: new Date(start).toISOString(),
+        checkOutAt: new Date(end).toISOString(), scheduledStartAt: start, scheduledEndAt: end,
+        sourceAnomalyId: item.id, recoveredBy: actor.id, createdAt: resolvedAt, updatedAt: resolvedAt,
+      };
+    }).filter(Boolean);
+    if (!records.length) {
+      throw new DomainError("VALIDATION_ERROR", "核验时间与原打卡时段没有有效重叠，请调整时间或作废");
+    }
+  }
+  state.attendanceRecords.push(...records);
+  const creditedMinutes = attendanceMinutes(state, anomaly.userId, anomaly.date) - beforeMinutes;
+  related.forEach((item) => {
+    item.resolvedAt = resolvedAt; item.resolvedBy = actor.id;
+    item.resolution = resolution; item.resolutionAction = decision; item.creditedMinutes = creditedMinutes;
+    if (decision === "count") item.recoveredCheckOutAt = new Date(payload.checkOutAt).toISOString();
+  });
   const target = findUser(state, anomaly.userId);
   pushAudit(
     state,
@@ -1411,12 +1534,14 @@ function resolveAttendanceAnomaly(state, openid, payload) {
     "resolve_attendance_anomaly",
     "attendance_anomaly",
     anomaly.id,
-    `${target ? target.nickname : "已离开成员"} ${anomaly.date}：${resolution}`,
+    `${target ? target.nickname : "已离开成员"} ${anomaly.date}：${decision === "count" ? `补记${creditedMinutes}分钟` : decision === "cancel" ? "作废" : "核对"}；${resolution}`,
   );
   return {
     anomalyId: anomaly.id,
     resolvedAt: anomaly.resolvedAt,
     resolution,
+    resolvedCount: related.length,
+    creditedMinutes,
   };
 }
 
@@ -2082,6 +2207,7 @@ function createSnapshot(state, openid) {
       reason: "",
       updatedAt: String(user.statusUpdatedAt || ""),
     },
+    petWallet: petWalletForUser(state, user),
     syncedAt: now(),
   };
 }
@@ -3346,6 +3472,48 @@ function declineTeamInvite(state, openid, payload) {
   return { invitationId: invitation.id };
 }
 
+function getTeamDissolutionImpact(state, openid, payload) {
+  state = ensureState(state);
+  requireAdmin(state, openid);
+  const project = requireTeamProject(state, payload.projectId);
+  const competition = state.competitions.find((item) => item.id === project.competitionId);
+  const entries = state.pointLedger.filter((item) => item.projectId === project.id);
+  return {
+    projectId: project.id, competitionTitle: competition ? competition.title : "比赛",
+    confirmationToken: requestFingerprint("dissolveTeam", { project, entries,
+      invitationIds: state.teamInvitations.filter((item) => item.projectId === project.id).map((item) => item.id) }),
+    totalPointsRemoved: entries.reduce((sum, item) => sum + Number(item.amount || 0), 0),
+    materialCount: projectMaterialFileIds([project]).length,
+    invitationCount: state.teamInvitations.filter((item) => item.projectId === project.id).length,
+    members: project.memberIds.map((userId) => ({
+      userId, nickname: (findUser(state, userId) || {}).nickname || "已离开成员",
+      pointsRemoved: entries.filter((item) => item.userId === userId)
+        .reduce((sum, item) => sum + Number(item.amount || 0), 0),
+    })),
+  };
+}
+
+function dissolveTeam(state, openid, payload) {
+  const actor = requireAdmin(state, openid);
+  if (payload.confirmed !== true) {
+    throw new DomainError("CONFIRMATION_REQUIRED", "请先确认解散队伍的影响");
+  }
+  const project = requireTeamProject(state, payload.projectId);
+  const impact = getTeamDissolutionImpact(state, openid, payload);
+  if (payload.confirmationToken !== impact.confirmationToken) {
+    throw new DomainError("IMPACT_CHANGED", "队伍或积分数据已变化，请重新查看影响后确认解散");
+  }
+  const materialIds = projectMaterialFileIds([project]);
+  state.projects = state.projects.filter((item) => item.id !== project.id);
+  state.teamInvitations = state.teamInvitations.filter((item) => item.projectId !== project.id);
+  state.pointLedger = state.pointLedger.filter((item) => item.projectId !== project.id);
+  const referenced = referencedCloudFileIds(state);
+  pushAudit(state, actor, "dissolve_team", "project", project.id,
+    `${impact.competitionTitle}；解散${impact.members.length}人队伍，撤销${impact.totalPointsRemoved}分；` +
+    impact.members.map((member) => `${member.nickname} ${member.pointsRemoved}分`).join("、"));
+  return Object.assign({}, impact, { fileIdsToDelete: materialIds.filter((id) => !referenced.has(id)) });
+}
+
 function leaveTeam(state, openid, payload) {
   const user = requireUser(state, openid);
   const project = requireTeamProject(state, payload.projectId);
@@ -3427,19 +3595,15 @@ function submitStage(state, openid, payload) {
   const fileId = String(material.fileId || "");
   const cloudPath = String(material.cloudPath || "");
   const fileSize = Number(material.fileSize || 0);
-  if (!fileName && !note) {
-    throw new DomainError("VALIDATION_ERROR", "请选择材料或填写提交说明");
+  if (!fileName) {
+    throw new DomainError("VALIDATION_ERROR", "请选择材料文件，提交说明不能代替文件");
   }
-  if (fileName && !fileId.startsWith("cloud://")) {
+  if (!fileId.startsWith("cloud://")) {
     throw new DomainError("VALIDATION_ERROR", "材料尚未上传到云存储");
   }
-  if (fileName) {
-    const expectedPrefix = `lab-submissions/${user.id}/`;
-    if (!cloudPath.startsWith(expectedPrefix) || !fileId.endsWith(`/${cloudPath}`)) {
-      throw new DomainError("VALIDATION_ERROR", "材料存储路径与当前微信身份不匹配");
-    }
-  } else if (fileId || cloudPath || fileSize) {
-    throw new DomainError("VALIDATION_ERROR", "材料文件信息不完整，请重新选择文件");
+  const expectedPrefix = `lab-submissions/${user.id}/`;
+  if (!cloudPath.startsWith(expectedPrefix) || !fileId.endsWith(`/${cloudPath}`)) {
+    throw new DomainError("VALIDATION_ERROR", "材料存储路径与当前微信身份不匹配");
   }
   if (fileSize < 0 || fileSize > MAX_FILE_SIZE) {
     throw new DomainError("VALIDATION_ERROR", "材料大小不能超过20MB");
@@ -4755,11 +4919,50 @@ function clockOut(state, openid) {
   };
 }
 
+function petWalletForUser(state, user) {
+  const settled = Object.assign({}, state, {
+    attendanceRecords: state.attendanceRecords.filter(record => record.status !== "active" && record.date <= today()),
+    attendanceAdjustments: state.attendanceAdjustments.filter(item => item.date <= today()),
+  });
+  const minutes = Array.from(attendanceMinutesIndex(settled, { userIds: [user.id] }).get(user.id).values())
+    .reduce((sum, value) => sum + value, 0);
+  return pets.wallet(state, user.id, { points: pointsForUser(state, user.id), minutes });
+}
+
+function getPetState(state, openid) {
+  const next = ensureState(state);
+  const user = requireUser(next, openid);
+  settleAutomaticTasks(next);
+  return pets.getState(next, user, petWalletForUser(next, user).historical);
+}
+
+function getPetTransactions(state, openid, payload) {
+  const next = ensureState(state);
+  return pets.transactions(next, requireUser(next, openid), payload || {});
+}
+
+function petMutation(state, openid, action, payload) {
+  const user = requireUser(state, openid);
+  settleAutomaticTasks(state);
+  const earnings = petWalletForUser(state, user).historical;
+  const operations = { claimStarterPet: pets.claimStarter, drawPet: pets.draw,
+    careForPet: pets.care, setPetDisplay: pets.setDisplay };
+  const result = operations[action](state, user, payload, earnings);
+  pushAudit(state, user, action, "pet", result.petId || "", action);
+  return result;
+}
+
 function dispatchMutation(state, openid, unionid, action, payload) {
   const next = ensureState(state);
   const data = payload || {};
   let result;
   switch (action) {
+    case "claimStarterPet":
+    case "drawPet":
+    case "careForPet":
+    case "setPetDisplay":
+      result = petMutation(next, openid, action, data);
+      break;
     case "login":
       result = login(next, openid, unionid, data);
       break;
@@ -4865,6 +5068,9 @@ function dispatchMutation(state, openid, unionid, action, payload) {
     case "leaveCompetitionTeam":
       result = leaveTeam(next, openid, data);
       break;
+    case "dissolveTeam":
+      result = dissolveTeam(next, openid, data);
+      break;
     case "forceProjectStage":
       result = forceProjectStage(next, openid, data);
       break;
@@ -4949,6 +5155,7 @@ module.exports = {
   DomainError,
   ROLES,
   SCHEMA_VERSION,
+  PET_SCHEMA_VERSION: pets.PET_SCHEMA_VERSION,
   SUPER_ADMIN_NICKNAME,
   TASK_COMPLETION_RULES,
   TASK_STATUSES,
@@ -4968,10 +5175,15 @@ module.exports = {
   getSession,
   getAttendanceReport,
   getAttendanceHistory,
+  getAttendanceAnomalies,
+  getTeamDissolutionImpact,
+  getAvatarFileIds,
   getAttendanceExportData,
   getAuditLogs,
   getPointLedger,
   getSystemHealth,
+  getPetState,
+  getPetTransactions,
   settleAutomaticTasks,
   findGroup,
   findGroupForUser,

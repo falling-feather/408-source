@@ -1,7 +1,7 @@
 const store = require("../../services/backend");
 const { requireUser } = require("../../utils/auth");
 const { isAdminRole } = require("../../config/auth");
-const { formatDateTime } = require("../../utils/presenters");
+const { formatDateTime, attendanceResolutionLabel } = require("../../utils/presenters");
 const {
   recentCalendarMonthRange,
   buildHeatmap,
@@ -38,6 +38,7 @@ Page({
 
   onLoad(options) {
     this.setData({ targetUserId: options.userId || "" });
+    this.pendingDate = options.date || "";
   },
 
   async onShow() {
@@ -70,6 +71,9 @@ Page({
         rangeText: `${report.startDate} 至 ${report.endDate}`,
       });
       wx.setNavigationBarTitle({ title: targetUserId === user.id ? "我的打卡" : `${row.user.nickname}的打卡` });
+      const selectedDate = this.pendingDate || this.data.selectedDate;
+      this.pendingDate = "";
+      if (selectedDate) await this.loadDay(selectedDate, 0);
     } catch (error) {
       wx.showToast({ title: error.message, icon: "none" });
     } finally {
@@ -102,8 +106,10 @@ Page({
         checkOutText: record.checkOutAt ? formatDateTime(record.checkOutAt) : "未签退",
       }));
       history.anomalies = (history.anomalies || []).map((item) => Object.assign({}, item, {
+        checkInText: formatDateTime(item.checkInAt),
         detectedText: formatDateTime(item.detectedAt),
         resolvedText: item.resolvedAt ? formatDateTime(item.resolvedAt) : "",
+        resolutionLabel: attendanceResolutionLabel(item.resolutionAction),
       }));
       history.adjustments = (history.adjustments || []).map((item) => Object.assign({}, item, {
         minutesText: `${Number(item.minutes || 0) > 0 ? "+" : ""}${Number(item.minutes || 0)}分`,
@@ -112,7 +118,9 @@ Page({
       history.unresolvedAnomalyCount = history.anomalies.filter(
         (item) => !item.resolvedAt,
       ).length;
-      this.setData({ selectedHistory: history });
+      if (this.data.selectedDate !== date) return;
+      this.setData({ selectedHistory: history, selectedMinutes: history.totalMinutes,
+        selectedMinutesText: formatMinutes(history.totalMinutes) });
     } catch (error) {
       wx.showToast({ title: error.message, icon: "none" });
     }
@@ -161,32 +169,6 @@ Page({
     if (!this.data.isAdmin || this.data.resolvingAnomalyId) return;
     const anomalyId = String(event.currentTarget.dataset.id || "");
     if (!anomalyId) return;
-    const confirmation = await new Promise((resolve) => {
-      wx.showModal({
-        title: "处理未签退异常",
-        content: "请填写核对结果。异常记录会保留，仅改变处理状态。",
-        editable: true,
-        placeholderText: "例如：已与本人核对，不计入有效时长",
-        confirmText: "标记已处理",
-        success: resolve,
-        fail: () => resolve({ confirm: false }),
-      });
-    });
-    if (!confirmation.confirm) return;
-    const resolution = String(confirmation.content || "").trim();
-    if (!resolution) {
-      wx.showToast({ title: "请填写处理说明", icon: "none" });
-      return;
-    }
-    this.setData({ resolvingAnomalyId: anomalyId });
-    try {
-      await store.resolveAttendanceAnomaly({ anomalyId, resolution });
-      wx.showToast({ title: "异常已处理", icon: "success" });
-      await this.loadDay(this.data.selectedDate, this.data.selectedMinutes);
-    } catch (error) {
-      wx.showToast({ title: error.message, icon: "none" });
-    } finally {
-      this.setData({ resolvingAnomalyId: "" });
-    }
+    wx.navigateTo({ url: `/pages/attendance-anomalies/index?userId=${encodeURIComponent(this.data.targetUserId)}&date=${this.data.selectedDate}&anomalyId=${encodeURIComponent(anomalyId)}` });
   },
 });

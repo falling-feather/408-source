@@ -1482,13 +1482,14 @@ function submitStage(projectId, stageId, userId, material) {
       throw new Error("当前节点不能提交");
     }
     const fileName = String(material.fileName || "").trim();
+    const tempFilePath = String(material.tempFilePath || "").trim();
     const note = String(material.note || "").trim();
-    if (!fileName && !note) throw new Error("请选择材料或填写提交说明");
+    if (!fileName || !tempFilePath) throw new Error("请选择材料文件，提交说明不能代替文件");
 
     stageState.material = {
       fileName,
       fileSize: Number(material.fileSize || 0),
-      tempFilePath: String(material.tempFilePath || ""),
+      tempFilePath,
       note,
       submittedBy: userId,
       submittedAt: now(),

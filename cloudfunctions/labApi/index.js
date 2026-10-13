@@ -4,6 +4,7 @@ const {
   ACTIVE_ATTENDANCE_PURGE_VERSION,
   DomainError,
   SCHEMA_VERSION,
+  PET_SCHEMA_VERSION,
   cleanupActiveAttendanceRecords,
   createInitialState,
   createSnapshot,
@@ -14,10 +15,15 @@ const {
   getOrphanUploadFileIds,
   getAttendanceReport,
   getAttendanceHistory,
+  getAttendanceAnomalies,
+  getTeamDissolutionImpact,
+  getAvatarFileIds,
   getAttendanceExportData,
   getAuditLogs,
   getPointLedger,
   getSystemHealth,
+  getPetState,
+  getPetTransactions,
   getSession,
   getTaskMaterial,
   getTaskSubmissions,
@@ -326,6 +332,7 @@ async function mutateState(openid, unionid, action, payload, rawRequestId) {
     if (migrationRequired) {
       state.settings.activeAttendancePurgeVersion = ACTIVE_ATTENDANCE_PURGE_VERSION;
     }
+    state.settings.petSchemaVersion = PET_SCHEMA_VERSION;
     const mutation = dispatchMutation(
       state,
       openid,
@@ -397,6 +404,7 @@ async function cleanupAttendanceState(referenceTime, options) {
     const migrationRequired = Number(
       state.settings.activeAttendancePurgeVersion || 0,
     ) < ACTIVE_ATTENDANCE_PURGE_VERSION;
+    const petMigrationRequired = Number(state.settings.petSchemaVersion || 0) < PET_SCHEMA_VERSION;
     const cleanup = cleanupActiveAttendanceRecords(state, {
       referenceTime,
       purgeAllActive: migrationRequired,
@@ -419,17 +427,20 @@ async function cleanupAttendanceState(referenceTime, options) {
       state.settings.activeAttendancePurgeVersion =
         ACTIVE_ATTENDANCE_PURGE_VERSION;
     }
+    if (petMigrationRequired) state.settings.petSchemaVersion = PET_SCHEMA_VERSION;
     if (timerMarkRequired) {
       state.settings.attendanceCleanupTimerVerifiedAt = invocationTime.toISOString();
     }
     if (
       !migrationRequired &&
+      !petMigrationRequired &&
       !cleanup.changed &&
       !taskSettlement.changed &&
       !timerMarkRequired
     ) {
       const response = Object.assign({
         migrated: false,
+        petMigrated: false,
         taskSettlement,
         timerVerifiedAt: String(
           state.settings.attendanceCleanupTimerVerifiedAt || "",
@@ -450,6 +461,7 @@ async function cleanupAttendanceState(referenceTime, options) {
     if (updatedCount(updateResult) === 1) {
       const response = Object.assign({
         migrated: migrationRequired,
+        petMigrated: petMigrationRequired,
         taskSettlement,
         timerVerifiedAt: String(
           state.settings.attendanceCleanupTimerVerifiedAt || "",
@@ -621,6 +633,34 @@ exports.main = async (event) => {
     if (action === "getMaterialUrl") {
       const state = await ensureStateDocument();
       return success(await createMaterialUrl(state, openid, payload));
+    }
+    if (action === "getPetState") {
+      const cleanup = await cleanupAttendanceState(null, { returnState: true });
+      return success(getPetState(cleanup.state, openid));
+    }
+    if (action === "getPetTransactions") {
+      const state = await ensureStateDocument();
+      return success(getPetTransactions(state, openid, payload));
+    }
+    if (action === "getAvatarUrls") {
+      const state = await ensureStateDocument();
+      const fileIds = getAvatarFileIds(state, openid, payload);
+      const response = await cloud.getTempFileURL({ fileList: fileIds });
+      const urls = {};
+      (response.fileList || []).forEach((file) => {
+        if (file.status === 0 && file.tempFileURL && fileIds.includes(file.fileID)) {
+          urls[file.fileID] = file.tempFileURL;
+        }
+      });
+      return success({ urls });
+    }
+    if (action === "getTeamDissolutionImpact") {
+      const state = await ensureStateDocument();
+      return success(getTeamDissolutionImpact(state, openid, payload));
+    }
+    if (action === "getAttendanceAnomalies") {
+      const cleanup = await cleanupAttendanceState(null, { returnState: true });
+      return success(getAttendanceAnomalies(cleanup.state, openid, payload));
     }
     if (action === "getCompetitionDeletionImpact") {
       const state = await ensureStateDocument();

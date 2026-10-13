@@ -1,5 +1,5 @@
 const store = require("../../services/backend");
-const { requireUser } = require("../../utils/auth");
+const { requireUser, requireAdmin } = require("../../utils/auth");
 const {
   stageStatusLabel,
   stageStatusTone,
@@ -26,6 +26,8 @@ Page({
     earnedPoints: 0,
     progressText: "",
     ready: false,
+    dissolutionImpact: null,
+    dissolvingTeam: false,
   },
 
   onLoad(options) {
@@ -112,6 +114,45 @@ Page({
       })),
     });
     wx.setNavigationBarTitle({ title: "项目进度" });
+  },
+
+  async openDissolution() {
+    if (this.data.dissolvingTeam || !await requireAdmin()) return;
+    this.setData({ dissolvingTeam: true });
+    try {
+      const dissolutionImpact = await store.getTeamDissolutionImpact(this.data.projectId);
+      this.setData({ dissolutionImpact });
+    } catch (error) {
+      wx.showToast({ title: error.message, icon: "none" });
+    } finally {
+      this.setData({ dissolvingTeam: false });
+    }
+  },
+
+  cancelDissolution() { if (!this.data.dissolvingTeam) this.setData({ dissolutionImpact: null }); },
+
+  async confirmDissolution() {
+    if (this.data.dissolvingTeam || !this.data.dissolutionImpact || !await requireAdmin()) return;
+    this.setData({ dissolvingTeam: true });
+    try {
+      const impact = this.data.dissolutionImpact;
+      const confirmed = await new Promise((resolve) => wx.showModal({
+        title: "确认解散竞赛队伍",
+        content: `将移除${impact.members.length}名成员的参赛关系，撤销本队${impact.totalPointsRemoved}分，并删除本项目材料。解散无法撤销。`,
+        confirmText: "确认解散", confirmColor: "#d92d20",
+        success: (result) => resolve(result.confirm), fail: () => resolve(false),
+      }));
+      if (!confirmed) return;
+      await store.dissolveTeam(this.data.projectId, impact.confirmationToken);
+      this.setData({ dissolutionImpact: null, ready: false, project: null });
+      wx.showToast({ title: "队伍已解散", icon: "success" });
+      wx.navigateBack();
+    } catch (error) {
+      if (error.code === "IMPACT_CHANGED") this.setData({ dissolutionImpact: null });
+      wx.showToast({ title: error.message, icon: "none" });
+    } finally {
+      this.setData({ dissolvingTeam: false });
+    }
   },
 
   copyTeamCode() {

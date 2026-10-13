@@ -230,6 +230,11 @@
 }
 
 .timeline-meta,
+.dissolve-button { margin-top: 18rpx; }
+.dissolve-impact { margin-top: 20rpx; }
+.dissolve-member-row { display: flex; width: 100%; min-width: 0; gap: 16rpx; padding: 16rpx 0; border-bottom: 2rpx solid #e5eef7; font-size: 25rpx; }
+.dissolve-points { flex: 0 0 auto; color: #d92d20; }
+
 .review-preview {
   display: block;
   margin-top: 6rpx;

@@ -62,6 +62,11 @@ Page({
     await this.refresh();
   },
 
+  async openAttendanceAnomalies() {
+    if (!await requireAdmin()) return;
+    wx.navigateTo({ url: "/pages/attendance-anomalies/index" });
+  },
+
   async refresh() {
     if (this.refreshing) return;
     this.refreshing = true;

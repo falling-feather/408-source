@@ -63,10 +63,11 @@
         <view wx:for="{{selectedHistory.anomalies}}" wx:key="id" class="anomaly-row">
           <view class="list-main">
             <text class="list-title">{{item.ruleName || '打卡规则'}}{{item.slotName ? ' · ' + item.slotName : ''}}</text>
+            <text class="list-meta">签到时间 {{item.checkInText}}</text>
             <text class="list-meta">检测时间 {{item.detectedText}}</text>
             <text wx:if="{{item.resolvedAt}}" class="list-meta anomaly-resolution">{{item.resolution}} · {{item.resolverName || '管理员'}} · {{item.resolvedText}}</text>
           </view>
-          <text wx:if="{{item.resolvedAt}}" class="anomaly-state anomaly-state-done">已处理</text>
+          <text wx:if="{{item.resolvedAt}}" class="anomaly-state anomaly-state-done">{{item.resolutionLabel}}</text>
           <button wx:elif="{{isAdmin}}" class="compact-action anomaly-action" data-id="{{item.id}}" loading="{{resolvingAnomalyId === item.id}}" bindtap="resolveAnomaly">处理</button>
           <text wx:else class="anomaly-state anomaly-state-open">待处理</text>
         </view>

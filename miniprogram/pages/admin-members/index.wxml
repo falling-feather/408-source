@@ -14,7 +14,8 @@
   <view class="member-list section">
     <view class="section-header"><text class="section-title">成员名单</text><text class="divider-text">{{members.length}} 人</text></view>
     <view wx:for="{{members}}" wx:key="id" class="member-row">
-      <view class="avatar member-avatar">{{item.avatarText}}</view>
+      <view class="avatar member-avatar"><image wx:if="{{item.avatarDisplayUrl}}" class="member-avatar-image" src="{{item.avatarDisplayUrl}}" mode="aspectFill" data-id="{{item.id}}" binderror="onMemberAvatarError" /><text wx:else>{{item.avatarText}}</text></view>
+      <pet-sprite wx:if="{{item.displayPet}}" class="avatar-companion" pet="{{item.displayPet}}" size="52" />
       <view class="member-identity">
         <view class="member-name-line"><text class="member-name">{{item.nickname}}</text><text class="status-{{item.statusTone}} member-status">{{item.statusText}}</text></view>
         <text class="member-group">当前小组：{{item.groupName}}</text>

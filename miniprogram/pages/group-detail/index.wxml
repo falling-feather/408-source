@@ -31,7 +31,8 @@
     <view class="section-header"><text class="section-title">小组成员</text><text class="divider-text">{{members.length}} 人</text></view>
     <view wx:if="{{members.length}}" class="member-list">
       <view wx:for="{{members}}" wx:key="id" class="member-row">
-        <view class="avatar member-avatar">{{item.avatarText}}</view>
+        <view class="avatar member-avatar"><image wx:if="{{item.avatarDisplayUrl}}" class="member-avatar-image" src="{{item.avatarDisplayUrl}}" mode="aspectFill" data-id="{{item.id}}" binderror="onMemberAvatarError" /><text wx:else>{{item.avatarText}}</text></view>
+        <pet-sprite wx:if="{{item.displayPet}}" class="avatar-companion" pet="{{item.displayPet}}" size="52" />
         <view class="list-main">
           <text class="list-title">{{item.nickname}}</text>
           <text class="list-meta">{{item.isLeader ? '小组长' : item.roleText}} · {{item.points}} 分</text>

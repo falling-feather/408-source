@@ -191,6 +191,43 @@ test("competition, team, review and points complete in one state mutation flow",
   assert.equal(snapshot.projects[0].activeStageId, "result");
 });
 
+test("online stage submissions require a file even when a note is provided", () => {
+  for (const submissionPolicy of [undefined, "material_required", "material_or_offline"]) {
+    let state = domain.createInitialState();
+    state = login(state, "openid-admin", domain.SUPER_ADMIN_NICKNAME).state;
+    state = login(state, "openid-member", "材料校验成员").state;
+    const member = domain.findUserByOpenid(state, "openid-member");
+    const created = mutate(state, "openid-admin", "saveCompetition", {
+      title: "材料校验比赛",
+      startDate: "2026-01-01",
+      endDate: "2099-12-31",
+      participationMode: "individual",
+      totalPoints: 1,
+      stages: [{ id: "required-file", name: "提交材料", weight: 1, submissionPolicy }],
+    });
+    const joined = mutate(created.state, "openid-member", "joinCompetitionIndividually", {
+      competitionId: created.result.competitionId,
+    });
+    state = joined.state;
+    const projectId = joined.result.projectId;
+    const submit = (material) => mutate(state, "openid-member", "submitStage", {
+      projectId,
+      stageId: "required-file",
+      material,
+    });
+    for (const material of [{}, { note: "仅有完成说明" }, { fileName: "result.pdf", note: "尚未上传" }]) {
+      assert.throws(() => submit(material), (error) => error.code === "VALIDATION_ERROR");
+      assert.equal(state.projects[0].stageStates[0].status, "pending");
+      assert.equal(state.projects[0].stageStates[0].material, null);
+      assert.equal(state.pointLedger.length, 0);
+    }
+    const cloudPath = `lab-submissions/${member.id}/result.pdf`;
+    submit({ fileName: "result.pdf", fileSize: 1024, fileId: `cloud://env/${cloudPath}`, cloudPath });
+    assert.equal(state.projects[0].stageStates[0].status, "submitted");
+    assert.equal(state.projects[0].stageStates[0].material.fileId, `cloud://env/${cloudPath}`);
+  }
+});
+
 test("competition node edits reclaim removed materials and refresh ledger labels", () => {
   let state = domain.createInitialState();
   state = login(state, "openid-admin", domain.SUPER_ADMIN_NICKNAME).state;
@@ -796,7 +833,13 @@ test("administrator deletion cascades competition projects and point records", (
   state = mutate(state, "openid-admin", "submitStage", {
     projectId,
     stageId: "submit",
-    material: { note: "材料" },
+    material: {
+      fileName: "result.pdf",
+      fileSize: 1024,
+      fileId: `cloud://env/lab-submissions/${domain.findUserByOpenid(state, "openid-admin").id}/result.pdf`,
+      cloudPath: `lab-submissions/${domain.findUserByOpenid(state, "openid-admin").id}/result.pdf`,
+      note: "材料",
+    },
   }).state;
   state = mutate(state, "openid-admin", "reviewStage", {
     projectId,

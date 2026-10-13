@@ -6,12 +6,13 @@
         <view wx:else class="avatar profile-avatar">{{avatarText}}</view>
         <text class="profile-avatar-edit">编辑</text>
       </button>
+      <pet-sprite wx:if="{{user.displayPet}}" class="avatar-companion" pet="{{user.displayPet}}" size="66" />
       <view class="identity-main">
         <text class="identity-name">{{user.nickname}}</text>
         <text class="identity-role">{{roleText}}</text>
         <text class="identity-auth status-{{authStatusTone}}">{{authStatusText}}</text>
       </view>
-      <view class="profile-score"><text class="points-value">{{user.points}}</text><text class="points-unit">分</text></view>
+      <view class="profile-score"><text class="points-value">{{petWallet ? petWallet.available.points : user.points}}</text><text class="points-unit">分</text><text class="list-meta">可用积分</text></view>
     </view>
     <view class="profile-stats profile-stats-inline">
       <view class="profile-stat">
@@ -30,6 +31,7 @@
   </view>
 
   <view class="section menu-section">
+    <button class="menu-row" bindtap="openPets"><view class="menu-main"><text class="menu-title">我的宠物</text><text class="menu-description">抽奖、养成与头像旁展示，查看可用资源</text></view><text class="chevron">›</text></button>
     <button class="menu-row" bindtap="openNotices">
       <view class="menu-main">
         <text class="menu-title">通知中心</text>
@@ -97,6 +99,13 @@
       <view class="menu-main">
         <text class="menu-title">积分管理</text>
         <text class="menu-description">为成员奖励或扣减积分，并查看调整流水</text>
+      </view>
+      <text class="chevron">›</text>
+    </button>
+    <button class="menu-row" bindtap="openAttendanceAnomalies">
+      <view class="menu-main">
+        <text class="menu-title">打卡异常管理</text>
+        <text class="menu-description">核对当天情况，补记时长或作废异常打卡</text>
       </view>
       <text class="chevron">›</text>
     </button>

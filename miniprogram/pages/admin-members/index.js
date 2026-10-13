@@ -2,6 +2,7 @@ const store = require("../../services/backend");
 const { requireUser } = require("../../utils/auth");
 const { roleLabel } = require("../../utils/presenters");
 const { ROLES, isAdminRole } = require("../../config/auth");
+const { loadMemberAvatars, refreshMemberAvatar } = require("../../utils/member-avatars");
 
 Page({
   data: {
@@ -53,6 +54,11 @@ Page({
       groups: store.listGroups(),
       isSuperAdmin,
     });
+    await loadMemberAvatars(this, "members");
+  },
+
+  onMemberAvatarError(event) {
+    return refreshMemberAvatar(this, "members", event.currentTarget.dataset.id);
   },
 
   changeRole(event) {

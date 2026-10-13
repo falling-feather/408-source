@@ -1,0 +1,22 @@
+{
+  "version": 1,
+  "features": { "draw": true, "care": true, "display": true, "social": false, "skins": false, "outfits": false },
+  "currencies": [
+    { "id": "points", "label": "积分" },
+    { "id": "minutes", "label": "打卡分钟" }
+  ],
+  "starterSpeciesId": "cloudcat",
+  "draw": { "costs": { "points": 12, "minutes": 240 }, "duplicateFragments": 1 },
+  "levels": [0, 30, 90, 180, 300, 450, 630, 840, 1080, 1350],
+  "actions": [
+    { "id": "feed", "label": "喂食", "currency": "points", "cost": 3, "experience": 15, "animation": "eat" },
+    { "id": "train", "label": "陪伴训练", "currency": "minutes", "cost": 120, "experience": 12, "animation": "happy" },
+    { "id": "fragment", "label": "碎片训练", "currency": "fragments", "cost": 1, "experience": 20, "animation": "happy" }
+  ],
+  "species": [
+    { "id": "cloudcat", "name": "云朵猫", "rarity": "伙伴", "weight": 50, "description": "额头藏着一颗星，喜欢安静陪你做研究。", "sprite": { "basePath": "/images/pets/cloudcat", "frames": 8 } },
+    { "id": "emberfox", "name": "暖暖狐", "rarity": "精良", "weight": 35, "description": "围着绿色小围巾，认真陪伴每一次进步。", "sprite": { "basePath": "/images/pets/emberfox", "frames": 8 } },
+    { "id": "leafowl", "name": "叶叶鸮", "rarity": "稀有", "weight": 15, "description": "耳边长着小叶子，是实验室的智慧伙伴。", "sprite": { "basePath": "/images/pets/leafowl", "frames": 8 } }
+  ],
+  "appearances": { "skins": [], "outfits": [] }
+}

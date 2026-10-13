@@ -1,0 +1,56 @@
+{
+  "cloudcat": {
+    "frameSize": 64,
+    "frames": 8,
+    "actions": [
+      "idle",
+      "happy",
+      "eat",
+      "sleep",
+      "walk"
+    ],
+    "sourceSize": [
+      1585,
+      992
+    ],
+    "packing": "whole-character-bounds",
+    "horizontalAnchor": 32,
+    "safeMargin": 2
+  },
+  "emberfox": {
+    "frameSize": 64,
+    "frames": 8,
+    "actions": [
+      "idle",
+      "happy",
+      "eat",
+      "sleep",
+      "walk"
+    ],
+    "sourceSize": [
+      1585,
+      992
+    ],
+    "packing": "whole-character-bounds",
+    "horizontalAnchor": 32,
+    "safeMargin": 2
+  },
+  "leafowl": {
+    "frameSize": 64,
+    "frames": 8,
+    "actions": [
+      "idle",
+      "happy",
+      "eat",
+      "sleep",
+      "walk"
+    ],
+    "sourceSize": [
+      1586,
+      992
+    ],
+    "packing": "whole-character-bounds",
+    "horizontalAnchor": 32,
+    "safeMargin": 2
+  }
+}

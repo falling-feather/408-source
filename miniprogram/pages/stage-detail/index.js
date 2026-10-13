@@ -202,6 +202,10 @@ Page({
     const user = await requireUser();
     if (!user) return;
     const file = this.data.selectedFile || {};
+    if (!file.name || (!file.path && !file.fileId)) {
+      wx.showToast({ title: "请先选择材料文件", icon: "none" });
+      return;
+    }
     let newlyUploaded = null;
     this.setData({ submitting: true });
     wx.showLoading({ title: file.path && !file.fileId ? "上传材料中" : "提交中" });

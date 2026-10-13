@@ -1,16 +1,21 @@
 const ExcelJS = require("exceljs");
+const CHINA_TIME_OFFSET_MS = 8 * 60 * 60 * 1000;
 
 function formatChinaTime(value) {
   const parsed = new Date(value);
   if (!Number.isFinite(parsed.getTime())) return "";
-  const shifted = new Date(parsed.getTime() + 8 * 60 * 60 * 1000);
+  const shifted = new Date(parsed.getTime() + CHINA_TIME_OFFSET_MS);
   const pad = (number) => String(number).padStart(2, "0");
   return `${shifted.getUTCFullYear()}-${pad(shifted.getUTCMonth() + 1)}-${pad(shifted.getUTCDate())} ${pad(shifted.getUTCHours())}:${pad(shifted.getUTCMinutes())}`;
 }
 
-function excelDate(value) {
+function excelChinaDate(value) {
   const parsed = new Date(value);
-  return Number.isFinite(parsed.getTime()) ? parsed : null;
+  // Excel 日期数值没有时区；将北京时间写入 UTC 字段，避免 ExcelJS 按 UTC
+  // 序列化后显示提前八小时，或把中国自然日的午夜显示为前一天。
+  return Number.isFinite(parsed.getTime())
+    ? new Date(parsed.getTime() + CHINA_TIME_OFFSET_MS)
+    : null;
 }
 
 function styleWorksheet(sheet, title, subtitle, headers, rows) {
@@ -108,7 +113,7 @@ async function createAttendanceWorkbook(data) {
       dailyRows.push([
         row.user.nickname,
         row.user.groupName || "未分组",
-        excelDate(`${item.date}T00:00:00+08:00`),
+        excelChinaDate(`${item.date}T00:00:00+08:00`),
         item.minutes,
         { formula: `D${dailyRows.length + 5}/60` },
       ]);
@@ -132,17 +137,17 @@ async function createAttendanceWorkbook(data) {
   const sessionRows = data.sessions.map((item) => [
     "正常会话",
     item.nickname,
-    excelDate(`${item.date}T00:00:00+08:00`),
-    excelDate(item.checkInAt),
-    excelDate(item.checkOutAt),
+    excelChinaDate(`${item.date}T00:00:00+08:00`),
+    excelChinaDate(item.checkInAt),
+    excelChinaDate(item.checkOutAt),
     item.minutes,
     `${item.ruleName}${item.slotName ? ` · ${item.slotName}` : ""}`,
   ]);
   data.adjustments.forEach((item) => sessionRows.push([
     "管理员修正",
     item.nickname,
-    excelDate(`${item.date}T00:00:00+08:00`),
-    excelDate(item.createdAt),
+    excelChinaDate(`${item.date}T00:00:00+08:00`),
+    excelChinaDate(item.createdAt),
     null,
     Number(item.minutes || 0),
     `${item.reason}（${item.creatorName}）`,
@@ -150,8 +155,8 @@ async function createAttendanceWorkbook(data) {
   data.anomalies.forEach((item) => sessionRows.push([
     "未签退异常",
     item.nickname,
-    excelDate(`${item.date}T00:00:00+08:00`),
-    excelDate(item.checkInAt),
+    excelChinaDate(`${item.date}T00:00:00+08:00`),
+    excelChinaDate(item.checkInAt),
     null,
     0,
     `${item.ruleName || "打卡规则"}${item.slotName ? ` · ${item.slotName}` : ""}；超出弹性范围后清除；${item.resolvedAt ? `已处理：${item.resolution || "管理员已核对"}` : "待管理员处理"}`,

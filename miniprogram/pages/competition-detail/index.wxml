@@ -131,6 +131,7 @@
       <view wx:for="{{participants}}" wx:key="id" class="list-row participant-row">
         <view wx:if="{{item.avatarDisplayUrl}}" class="participant-avatar participant-avatar-image-wrap"><image class="participant-avatar-image" src="{{item.avatarDisplayUrl}}" mode="aspectFill" data-id="{{item.id}}" binderror="onParticipantAvatarError" /></view>
         <view wx:else class="participant-avatar">{{item.avatarText}}</view>
+        <pet-sprite wx:if="{{item.displayPet}}" class="avatar-companion" pet="{{item.displayPet}}" size="50" />
         <view class="list-main">
           <text class="list-title">{{item.nickname}}</text>
           <text class="list-meta"><text class="status-success">已参与</text> · {{item.summary}}</text>

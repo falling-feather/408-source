@@ -1,4 +1,5 @@
 const store = require("../../services/backend");
+const { loadMemberAvatars, refreshMemberAvatar } = require("../../utils/member-avatars");
 const { getViewer, requireUser } = require("../../utils/auth");
 const { isAdminRole } = require("../../config/auth");
 const { formatDateTime, formatFileSize } = require("../../utils/presenters");
@@ -213,6 +214,11 @@ Page({
       ready: true,
     });
     wx.setNavigationBarTitle({ title: "任务详情" });
+    if (canManage) await loadMemberAvatars(this, "submissions", "userId");
+  },
+
+  onSubmissionAvatarError(event) {
+    return refreshMemberAvatar(this, "submissions", event.currentTarget.dataset.userId, "userId");
   },
 
   async confirmRead() {

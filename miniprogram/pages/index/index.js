@@ -82,6 +82,7 @@ Page({
     notices: [],
     unreadNoticeCount: 0,
     attendance: null,
+    petWallet: null,
     attendanceButtonText: "上班打卡",
     attendanceButtonDisabled: false,
     attendanceBusy: false,
@@ -157,6 +158,7 @@ Page({
       notices,
       unreadNoticeCount,
       attendance,
+      petWallet: user && store.getPetWallet ? store.getPetWallet() : null,
       attendanceButtonText: attendance && attendance.active
         ? "下班"
         : attendance && attendance.canClockIn === false
@@ -281,6 +283,11 @@ Page({
 
   openLogin() {
     wx.navigateTo({ url: "/pages/login/index" });
+  },
+
+  async openPets() {
+    if (!await requireUser()) return;
+    wx.navigateTo({ url: "/pages/pets/index" });
   },
 
   async openNotices() {

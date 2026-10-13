@@ -1,0 +1,46 @@
+<view class="page page-compact pet-page">
+  <view class="app-hero"><text class="page-heading">实验室的小伙伴</text><text class="page-description">把每一次认真投入，变成陪伴与成长。</text></view>
+  <view wx:if="{{loading && !petState}}" class="section empty-state">正在迎接伙伴…</view>
+  <view wx:if="{{error}}" class="section"><text class="notice notice-danger">{{error}}</text><button class="btn btn-primary full-width-control" bindtap="load">重新加载</button></view>
+  <block wx:if="{{petState}}">
+    <view class="section wallet-section">
+      <view class="wallet-columns">
+        <view class="wallet-item"><text class="wallet-label">可用积分</text><text class="wallet-value">{{petState.wallet.available.points}}</text><text class="wallet-meta">历史累计 {{petState.wallet.historical.points}} 分</text></view>
+        <view class="wallet-item"><text class="wallet-label">可用打卡时长</text><text class="wallet-value">{{petState.wallet.available.minutes}}<text class="wallet-unit">分</text></text><text class="wallet-meta">历史已结算 {{petState.wallet.historical.minutes}} 分</text></view>
+      </view>
+      <text class="wallet-help">培养只消耗可用余额，排行榜与历史累计保持原值。正在进行的打卡结算后才能使用。</text>
+      <text wx:if="{{petState.wallet.debt.points || petState.wallet.debt.minutes}}" class="notice">历史纠错后尚待抵扣 {{petState.wallet.debt.points}} 积分、{{petState.wallet.debt.minutes}} 分钟；后续获得的收入会先补足缺口。</text>
+    </view>
+    <view class="pet-tabs">
+      <button class="pet-tab {{tab === 'draw' ? 'pet-tab-active' : ''}}" data-tab="draw" disabled="{{busy}}" bindtap="selectTab">宠物抽奖</button>
+      <button class="pet-tab {{tab === 'care' ? 'pet-tab-active' : ''}}" data-tab="care" disabled="{{busy}}" bindtap="selectTab">宠物养成</button>
+      <button class="pet-tab {{tab === 'display' ? 'pet-tab-active' : ''}}" data-tab="display" disabled="{{busy}}" bindtap="selectTab">宠物展示</button>
+    </view>
+    <view wx:if="{{!petState.profile.starterClaimed && starterSpecies}}" class="section starter-card">
+      <pet-sprite pet="{{starterSpecies}}" size="140" />
+      <view class="list-main"><text class="section-title">领取你的初始伙伴</text><text class="list-meta">{{starterSpecies.name}}免费来陪你，之后可抽取更多伙伴。</text></view>
+      <button class="btn btn-primary full-width-control" loading="{{busy}}" disabled="{{busy}}" bindtap="claimStarter">免费领取{{starterSpecies.name}}</button>
+    </view>
+    <view wx:if="{{tab === 'draw'}}" class="section draw-section">
+      <text class="section-title">遇见新的伙伴</text><text class="list-meta">每次独立抽取，重复伙伴获得 1 枚同种碎片，可用于训练。</text>
+      <view class="species-grid"><view wx:for="{{species}}" wx:key="id" class="species-card"><pet-sprite pet="{{item}}" size="130" /><text class="species-name">{{item.name}}</text><text class="list-meta">{{item.rarity}} · {{item.probability}}</text></view></view>
+      <view class="currency-tabs"><button class="currency-tab {{drawCurrency === 'points' ? 'currency-selected' : ''}}" data-currency="points" disabled="{{busy}}" bindtap="selectCurrency">{{petState.catalog.draw.costs.points}} 积分</button><button class="currency-tab {{drawCurrency === 'minutes' ? 'currency-selected' : ''}}" data-currency="minutes" disabled="{{busy}}" bindtap="selectCurrency">{{petState.catalog.draw.costs.minutes}} 打卡分钟</button></view>
+      <button class="btn btn-primary full-width-control" loading="{{busy}}" disabled="{{busy || confirmingDraw || petState.wallet.available[drawCurrency] < drawCost}}" bindtap="drawPet">{{busy ? '伙伴正在赶来' : '抽取一位伙伴'}}</button>
+      <view wx:if="{{drawResult}}" class="draw-result"><pet-sprite pet="{{drawResult}}" action="happy" size="180" /><text class="result-title">{{drawResult.duplicate ? '熟悉的伙伴又来啦' : '新的伙伴加入啦'}}</text><text class="list-title">{{drawResult.name}}</text><text class="list-meta">{{drawResult.duplicate ? '获得 1 枚同种碎片' : drawResult.description}}</text></view>
+    </view>
+    <view wx:if="{{petState.pets.length && tab !== 'draw'}}" class="section">
+      <view class="section-header"><text class="section-title">我的伙伴</text><text class="divider-text">{{petState.pets.length}} / {{species.length}} 种</text></view>
+      <view class="pet-collection"><button wx:for="{{petState.pets}}" wx:key="id" class="collection-item {{selectedPetId === item.id ? 'collection-selected' : ''}}" data-id="{{item.id}}" disabled="{{busy}}" bindtap="selectPet"><pet-sprite pet="{{item}}" size="100" /><text>{{item.name}}</text><text class="list-meta">Lv.{{item.level}}</text></button></view>
+      <view wx:if="{{selectedPet}}" class="selected-pet-stage"><pet-sprite pet="{{selectedPet}}" action="{{petAction}}" size="240" /><text class="pet-name">{{selectedPet.name}}<text class="pet-level">Lv.{{selectedPet.level}}</text></text><text class="list-meta">{{selectedPet.rarity}} · 同种碎片 {{selectedPet.fragments}}</text></view>
+      <block wx:if="{{tab === 'care' && selectedPet}}">
+        <view class="experience-track"><view class="experience-fill" style="width:{{selectedPet.progressPercent}}%;"></view></view>
+        <text class="experience-label">{{selectedPet.nextLevelAt ? '累计经验 ' + selectedPet.experience + ' / ' + selectedPet.nextLevelAt : '已达到当前最高等级'}}</text>
+        <view class="care-actions"><button wx:for="{{actions}}" wx:key="id" class="care-action full-width-control" data-action="{{item.id}}" disabled="{{busy || !selectedPet.nextLevelAt || (item.currency === 'fragments' ? selectedPet.fragments < item.cost : petState.wallet.available[item.currency] < item.cost)}}" bindtap="carePet"><view class="list-main"><text class="list-title">{{item.label}}</text><text class="list-meta">{{item.costText}} · +{{item.experience}} 经验</text></view><text class="chevron">›</text></button></view>
+        <view class="motion-actions"><button data-action="idle" bindtap="previewAction">待机</button><button data-action="happy" bindtap="previewAction">开心</button><button data-action="sleep" bindtap="previewAction">休息</button><button data-action="walk" bindtap="previewAction">散步</button></view>
+      </block>
+      <block wx:if="{{tab === 'display' && selectedPet}}"><text class="display-help">展示伙伴会出现在排行榜、个人页、项目和成员列表的头像一侧。</text><button class="btn btn-primary full-width-control" loading="{{busy}}" disabled="{{busy}}" bindtap="showSelectedPet">展示这位伙伴</button><button class="btn btn-secondary full-width-control hide-display" disabled="{{busy}}" bindtap="hidePet">暂不展示宠物</button><text class="list-meta display-status">{{petState.profile.displayEnabled ? '当前展示已开启' : '当前展示已关闭'}}</text></block>
+    </view>
+    <view wx:if="{{!petState.pets.length && petState.profile.starterClaimed && tab !== 'draw'}}" class="section empty-state">还没有收藏的伙伴，试试宠物抽奖。</view>
+    <view class="section history-section"><view class="section-header"><text class="section-title">消费记录</text><button class="section-link" loading="{{historyLoading}}" bindtap="refreshHistory">刷新记录</button></view><view wx:for="{{history}}" wx:key="id" class="spend-row"><view class="list-main"><text class="list-title">{{item.label}}</text><text class="list-meta">{{item.timeText}}</text></view><text class="spend-amount">−{{item.costText}}</text></view><text wx:if="{{!history.length}}" class="list-meta">点击刷新查看最近的培养与抽奖消费。</text><button wx:if="{{history.length < historyTotal}}" class="btn btn-secondary full-width-control" loading="{{historyLoading}}" bindtap="loadMoreHistory">加载更多</button></view>
+  </block>
+</view>

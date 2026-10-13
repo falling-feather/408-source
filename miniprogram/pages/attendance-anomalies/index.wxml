@@ -1,0 +1,66 @@
+<view class="page page-compact">
+  <view class="app-hero">
+    <text class="page-heading">打卡异常管理</text>
+    <text class="page-description">核对当天情况，补记有效时长或作废本次打卡；处理凭据保留可查。</text>
+  </view>
+  <view class="section">
+    <view class="button-row status-tabs">
+      <button class="btn {{status === 'pending' ? 'btn-primary' : 'btn-secondary'}}" data-status="pending" bindtap="selectStatus">待处理</button>
+      <button class="btn {{status === 'resolved' ? 'btn-primary' : 'btn-secondary'}}" data-status="resolved" bindtap="selectStatus">已处理</button>
+    </view>
+    <view class="filter-row">
+      <picker class="date-picker" mode="date" value="{{date}}" bindchange="onDateChange"><view class="field-picker">{{date || '全部日期'}}</view></picker>
+      <button wx:if="{{date || userId}}" class="compact-filter" bindtap="clearFilter">清除筛选</button>
+    </view>
+    <text wx:if="{{userId}}" class="list-meta">当前仅查看所选成员的异常</text>
+    <view class="section-header list-heading"><text class="section-title">{{status === 'pending' ? '待核对会话' : '处理记录'}}</text><text class="divider-text">{{total}} 次</text></view>
+    <view wx:if="{{error}}" class="notice notice-danger">{{error}}</view>
+    <button wx:if="{{error}}" class="btn btn-primary full-width-control" bindtap="refresh">重新加载</button>
+    <button wx:for="{{entries}}" wx:key="id" class="list-row full-width-control anomaly-list-row" data-id="{{item.id}}" bindtap="openAnomaly">
+      <view class="list-main">
+        <text class="list-title">{{item.nickname}}</text>
+        <text class="list-meta">{{item.date}} · 签到 {{item.checkInText}}</text>
+        <text class="list-meta">{{item.rulesText}}</text>
+        <text wx:if="{{item.resolvedAt}}" class="list-meta">{{item.resolutionLabel}} · {{item.resolution}}</text>
+      </view>
+      <text class="list-tail">{{item.resolvedAt ? '查看' : '核对'}} ›</text>
+    </button>
+    <view wx:if="{{loading}}" class="empty-state">正在加载…</view>
+    <view wx:elif="{{!entries.length && !error}}" class="empty-state">{{status === 'pending' ? '当前没有待处理异常' : '当前没有处理记录'}}</view>
+    <button wx:if="{{hasMore}}" class="btn btn-secondary full-width-control" loading="{{loading}}" bindtap="loadMore">加载更多</button>
+  </view>
+</view>
+<view wx:if="{{selected}}" class="detail-mask" catchtap="closeDetail" catchtouchmove="noop">
+  <view class="detail-sheet" catchtap="noop">
+    <view class="section-header"><view class="list-main"><text class="section-title">{{selected.nickname}}</text><text class="list-meta">{{selected.date}} · {{selected.rulesText}}</text></view><button class="compact-filter" disabled="{{busy}}" bindtap="closeDetail">关闭</button></view>
+    <scroll-view class="detail-scroll" scroll-y>
+      <text class="list-meta">原签到 {{selected.checkInText}}</text>
+      <view wx:if="{{historyLoading}}" class="empty-state">正在核对当天情况…</view>
+      <view wx:if="{{historyError}}" class="notice notice-danger">{{historyError}}，请关闭后重新打开。</view>
+      <view wx:if="{{history}}" class="daily-details">
+        <text class="section-title">当天情况 · 已计 {{history.totalMinutes}} 分钟</text>
+        <view wx:for="{{history.records}}" wx:key="id" class="daily-row"><text class="list-title">{{item.ruleName}} · {{item.slotName}}</text><text class="list-meta">{{item.checkInText}} → {{item.checkOutText}}</text></view>
+        <text wx:if="{{!history.records.length}}" class="list-meta">当天没有正常或补记会话</text>
+        <view wx:for="{{history.adjustments}}" wx:key="id" class="daily-row"><text class="list-meta">管理员修正 {{item.minutes}} 分钟 · {{item.reason}}</text></view>
+      </view>
+      <block wx:if="{{!selected.resolvedAt}}">
+        <view class="button-row decision-tabs">
+          <button class="btn {{decision === 'count' ? 'btn-primary' : 'btn-secondary'}}" data-decision="count" disabled="{{busy}}" bindtap="selectDecision">补记时长</button>
+          <button class="btn {{decision === 'cancel' ? 'btn-danger' : 'btn-secondary'}}" data-decision="cancel" disabled="{{busy}}" bindtap="selectDecision">作废</button>
+        </view>
+        <view wx:if="{{decision === 'count'}}">
+          <text class="list-meta">核验实际开始及签退时间；同一会话的多条规则一起处理，重叠区间只计一次。</text>
+          <text wx:if="{{!selected.hasOriginalWindow}}" class="notice">历史记录缺少原时段开始信息，请与本人核对实际时间。</text>
+          <view class="time-fields">
+            <view class="time-field"><text class="field-label">开始时间</text><picker mode="time" value="{{startTime}}" disabled="{{busy}}" data-field="startTime" bindchange="onTimeChange"><view class="field-picker">{{startTime || '选择时间'}}</view></picker></view>
+            <view class="time-field"><text class="field-label">签退时间</text><picker mode="time" value="{{endTime}}" disabled="{{busy}}" data-field="endTime" bindchange="onTimeChange"><view class="field-picker">{{endTime || '选择时间'}}</view></picker></view>
+          </view>
+        </view>
+        <text class="field-label">处理说明</text>
+        <textarea class="textarea" value="{{resolution}}" maxlength="500" disabled="{{busy}}" placeholder="记录与本人核对的情况和处理理由" bindinput="onResolutionInput" />
+        <button class="btn {{decision === 'count' ? 'btn-primary' : 'btn-danger'}} full-width-control" loading="{{busy}}" disabled="{{busy || historyLoading || !history || historyError}}" bindtap="submitResolution">{{decision === 'count' ? '确认补记有效时长' : '确认作废本次打卡'}}</button>
+      </block>
+      <view wx:else class="notice"><text>{{selected.resolutionLabel}} · {{selected.resolution}}</text><text class="list-meta">{{selected.resolverName}} · {{selected.resolvedText}}</text><text wx:if="{{selected.resolutionAction === 'count'}}" class="list-meta">处理时新增有效时长 {{selected.creditedMinutes}} 分钟</text></view>
+    </scroll-view>
+  </view>
+</view>

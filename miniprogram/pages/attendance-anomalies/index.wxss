@@ -1,0 +1,20 @@
+.app-hero .page-heading, .app-hero .page-description { display: block; }
+.status-tabs, .decision-tabs { display: flex; gap: 16rpx; }
+.status-tabs .btn, .decision-tabs .btn { width: 0 !important; min-width: 0 !important; max-width: none !important; flex: 1 1 0; margin: 0 !important; }
+.filter-row { display: flex; align-items: center; gap: 16rpx; margin-top: 24rpx; }
+.date-picker { min-width: 0; flex: 1 1 auto; }
+.compact-filter { flex: 0 0 auto; width: auto; min-width: 0; margin: 0; padding: 6rpx 12rpx; color: #3979e8; background: transparent; font-size: 24rpx; }
+.compact-filter::after { border: 0; }
+.list-heading { margin-top: 26rpx; }
+.anomaly-list-row { align-items: center; }
+.list-tail { flex: 0 0 auto; color: #3979e8; font-size: 24rpx; }
+.detail-mask { position: fixed; z-index: 1000; inset: 0; display: flex; align-items: flex-end; background: rgba(17,32,52,.42); }
+.detail-sheet { width: 100%; max-height: 88vh; padding: 28rpx; box-sizing: border-box; background: #fff; border-radius: 28rpx 28rpx 0 0; }
+.detail-scroll { max-height: 72vh; }
+.daily-details { padding: 24rpx 0; }
+.daily-row { width: 100%; box-sizing: border-box; padding: 16rpx 0; border-bottom: 2rpx solid #e5eef7; }
+.decision-tabs { margin: 18rpx 0; }
+.time-fields { display: flex; gap: 18rpx; margin: 18rpx 0; }
+.time-field { width: 0; min-width: 0; flex: 1 1 0; }
+.detail-scroll .textarea { margin-bottom: 20rpx; }
+.detail-scroll .notice { display: block; margin-top: 16rpx; }

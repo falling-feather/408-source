@@ -136,7 +136,8 @@
     </view>
     <view wx:if="{{submissions.length}}" class="submission-list">
       <button wx:for="{{submissions}}" wx:key="id" class="list-row submission-row" data-user-id="{{item.userId}}" bindtap="openReviewPanel">
-        <view class="avatar submission-avatar">{{item.avatarText}}</view>
+        <view class="avatar submission-avatar"><image wx:if="{{item.avatarDisplayUrl}}" class="member-avatar-image" src="{{item.avatarDisplayUrl}}" mode="aspectFill" data-user-id="{{item.userId}}" binderror="onSubmissionAvatarError" /><text wx:else>{{item.avatarText}}</text></view>
+        <pet-sprite wx:if="{{item.displayPet}}" class="avatar-companion" pet="{{item.displayPet}}" size="52" />
         <view class="list-main">
           <text class="list-title">{{item.userName}}</text>
           <text class="list-meta">{{item.submittedText || item.completedText || '已更新'}} · {{item.materials.length}} 份材料</text>

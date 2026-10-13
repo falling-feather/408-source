@@ -1,4 +1,5 @@
 const store = require("../../services/backend");
+const { loadMemberAvatars, refreshMemberAvatar } = require("../../utils/member-avatars");
 const { requireUser } = require("../../utils/auth");
 const { isAdminRole } = require("../../config/auth");
 const { roleLabel } = require("../../utils/presenters");
@@ -95,6 +96,11 @@ Page({
       tasks,
     });
     wx.setNavigationBarTitle({ title: group.name });
+    await loadMemberAvatars(this, "members");
+  },
+
+  onMemberAvatarError(event) {
+    return refreshMemberAvatar(this, "members", event.currentTarget.dataset.id);
   },
 
   openEditGroup() {

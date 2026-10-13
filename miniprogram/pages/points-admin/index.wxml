@@ -15,7 +15,8 @@
       <picker mode="selector" range="{{memberLabels}}" value="{{selectedIndex}}" bindchange="onMemberChange">
         <view class="member-picker">
           <view wx:if="{{selectedMember}}" class="member-picker-profile">
-            <view class="avatar member-avatar">{{selectedMember.avatarText}}</view>
+            <view class="avatar member-avatar"><image wx:if="{{selectedMember.avatarDisplayUrl}}" class="member-avatar-image" src="{{selectedMember.avatarDisplayUrl}}" mode="aspectFill" binderror="onMemberAvatarError" /><text wx:else>{{selectedMember.avatarText}}</text></view>
+            <pet-sprite wx:if="{{selectedMember.displayPet}}" class="avatar-companion" pet="{{selectedMember.displayPet}}" size="52" />
             <view class="list-main">
               <text class="list-title">{{selectedMember.nickname}}</text>
               <text class="list-meta">{{selectedMember.roleText}} · 当前 {{selectedMember.points}} 分</text>

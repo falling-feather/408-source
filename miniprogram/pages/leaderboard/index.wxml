@@ -53,6 +53,7 @@
       <view class="rank rank-{{item.rank}}">{{item.rank}}</view>
       <view wx:if="{{item.avatarDisplayUrl}}" class="avatar leader-avatar leader-avatar-image-wrap"><image class="leader-avatar-image" src="{{item.avatarDisplayUrl}}" mode="aspectFill" data-id="{{item.id}}" binderror="onAvatarError" /></view>
       <view wx:else class="avatar leader-avatar">{{item.avatarText}}</view>
+      <pet-sprite wx:if="{{item.displayPet}}" class="avatar-companion" pet="{{item.displayPet}}" size="54" />
       <view class="list-main">
         <view class="name-line">
           <text class="list-title">{{item.nickname}}</text>

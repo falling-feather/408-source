@@ -172,6 +172,10 @@ button::after {
   word-break: keep-all;
 }
 
+.member-avatar-image { display: block; width: 100%; height: 100%; border-radius: inherit; }
+.avatar-pair { display:flex; align-items:center; gap:8rpx; }
+.avatar-companion { display:inline-flex; flex:0 0 auto; margin-left:-12rpx; align-self:center; }
+
 .full-width-control {
   width: 100% !important;
   min-width: 100% !important;

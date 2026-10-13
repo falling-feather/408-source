@@ -64,6 +64,8 @@ test("管理员、组队、节点审核、积分和任务形成完整本地流�
   assert.equal(store.listCompetitionParticipants(competition.id).length, 2);
 
   store.submitStage(project.id, "test-application", alice.id, {
+    fileName: "application.pdf",
+    tempFilePath: "wxfile://application.pdf",
     note: "第一版申报材料",
   });
   assert.equal(store.getProject(project.id).stageStates[0].status, "submitted");
@@ -89,6 +91,8 @@ test("管理员、组队、节点审核、积分和任务形成完整本地流�
 
   store.login("成员甲");
   store.submitStage(project.id, "test-application", alice.id, {
+    fileName: "application-updated.pdf",
+    tempFilePath: "wxfile://application-updated.pdf",
     note: "已补充负责人信息",
   });
 
@@ -137,6 +141,31 @@ test("管理员、组队、节点审核、积分和任务形成完整本地流�
     true,
   );
   assert.equal(store.getLeaderboard()[0].points, 1);
+});
+
+test("本地节点提交要求文件且拒绝只有名称或说明的材料", () => {
+  store.resetLocalData();
+  const admin = store.login(SUPER_ADMIN_NICKNAME);
+  const competition = store.saveCompetition({
+    title: "本地材料校验",
+    startDate: "2026-01-01",
+    endDate: "2099-12-31",
+    participationMode: "individual",
+    totalPoints: 1,
+    stages: [{ id: "file-stage", name: "提交材料", weight: 1 }],
+  }, admin.id);
+  const member = store.login("材料校验成员");
+  const project = store.joinCompetitionIndividually(competition.id, member.id);
+  for (const material of [{ note: "只有说明" }, { fileName: "result.pdf" }]) {
+    assert.throws(() => store.submitStage(project.id, "file-stage", member.id, material), /材料文件/);
+    assert.equal(store.getProject(project.id).stageStates[0].status, "pending");
+  }
+  store.submitStage(project.id, "file-stage", member.id, {
+    fileName: "result.pdf",
+    tempFilePath: "wxfile://result.pdf",
+    note: "材料说明",
+  });
+  assert.equal(store.getProject(project.id).stageStates[0].status, "submitted");
 });
 
 test("最高管理员身份会在每次读取时自动恢复且不能被移除", () => {
