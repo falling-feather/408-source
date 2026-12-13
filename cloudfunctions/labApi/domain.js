@@ -1,4 +1,9 @@
 const SUPER_ADMIN_NICKNAME = "落入白川的羽";
+const PASSWORD_MEMBER_PREFIX = "app-pwd-";
+function isPasswordMember(openid) {
+  return typeof openid === "string" && openid.startsWith(PASSWORD_MEMBER_PREFIX) &&
+    /^[0-9a-f]{32}$/.test(openid.slice(PASSWORD_MEMBER_PREFIX.length));
+}
 const { requestFingerprint } = require("./request-fingerprint");
 const { DomainError } = require("./domain-error");
 const pets = require("./pets");
@@ -703,7 +708,7 @@ function publicUser(state, user, options) {
     role: user.role,
     status: USER_STATUSES.includes(user.status) ? user.status : "active",
     avatarUrl: user.avatarUrl || "",
-    authSource: "wechat_cloud",
+    authSource: isPasswordMember(user.openid) ? "android_password" : "wechat_cloud",
     joinedAt: user.joinedAt,
     updatedAt: user.updatedAt || user.joinedAt || "",
     points: Object.prototype.hasOwnProperty.call(settings, "points")
@@ -2210,6 +2215,15 @@ function createSnapshot(state, openid) {
     petWallet: petWalletForUser(state, user),
     syncedAt: now(),
   };
+}
+
+function registerAndroidPasswordMember(state, openid, payload) {
+  if (!isPasswordMember(openid) ||
+      String(payload.nickname || "").trim() === SUPER_ADMIN_NICKNAME) {
+    throw new DomainError("FORBIDDEN", "此身份或昵称不能用于账号密码注册");
+  }
+  const user = findUserByOpenid(state, openid);
+  return user ? { userId: user.id, firstLogin: false } : login(state, openid, "", payload);
 }
 
 function login(state, openid, unionid, payload) {
@@ -4929,11 +4943,11 @@ function petWalletForUser(state, user) {
   return pets.wallet(state, user.id, { points: pointsForUser(state, user.id), minutes });
 }
 
-function getPetState(state, openid) {
+function getPetState(state, openid, supportsPools = true) {
   const next = ensureState(state);
   const user = requireUser(next, openid);
   settleAutomaticTasks(next);
-  return pets.getState(next, user, petWalletForUser(next, user).historical);
+  return pets.getState(next, user, petWalletForUser(next, user).historical, supportsPools);
 }
 
 function getPetTransactions(state, openid, payload) {
@@ -4965,6 +4979,9 @@ function dispatchMutation(state, openid, unionid, action, payload) {
       break;
     case "login":
       result = login(next, openid, unionid, data);
+      break;
+    case "registerAndroidPasswordMember":
+      result = registerAndroidPasswordMember(next, openid, data);
       break;
     case "updateProfile":
       result = updateProfile(next, openid, data);
@@ -5157,6 +5174,8 @@ module.exports = {
   SCHEMA_VERSION,
   PET_SCHEMA_VERSION: pets.PET_SCHEMA_VERSION,
   SUPER_ADMIN_NICKNAME,
+  PASSWORD_MEMBER_PREFIX,
+  isPasswordMember,
   TASK_COMPLETION_RULES,
   TASK_STATUSES,
   USER_STATUSES,

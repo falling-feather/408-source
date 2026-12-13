@@ -1,5 +1,8 @@
 const cloud = require("wx-server-sdk");
 const { requestFingerprint } = require("./request-fingerprint");
+const { createAndroidAuth, createCloudIdentityStore, isPasswordMember } = require("./android-auth");
+const { createAndroidGateway, isHttpEvent, disabled } = require("./android-gateway");
+const { createAndroidUploads, createCloudUploadProvider } = require("./android-uploads");
 const {
   ACTIVE_ATTENDANCE_PURGE_VERSION,
   DomainError,
@@ -7,10 +10,12 @@ const {
   PET_SCHEMA_VERSION,
   cleanupActiveAttendanceRecords,
   createInitialState,
+  createPublicSnapshot,
   createSnapshot,
   competitionDeletionImpact,
   dispatchMutation,
   ensureState,
+  findUserByOpenid,
   getMaterial,
   getOrphanUploadFileIds,
   getAttendanceReport,
@@ -91,7 +96,7 @@ function formatChinaMessageTime(value) {
 
 async function sendTeamInviteNotification(notification) {
   const templateId = String(process.env.TEAM_INVITE_TEMPLATE_ID || "");
-  if (!notification || !notification.openid || !templateId) {
+  if (!notification || !notification.openid || !templateId || isPasswordMember(notification.openid)) {
     return { sent: false, reason: "not_configured" };
   }
   const inviterField = String(process.env.TEAM_INVITE_INVITER_FIELD || "thing1");
@@ -128,7 +133,7 @@ async function sendTeamInviteNotification(notification) {
 
 async function sendNoticeNotification(notification) {
   const templateId = String(process.env.NOTICE_TEMPLATE_ID || "");
-  if (!notification || !notification.openid || !templateId) {
+  if (!notification || !notification.openid || !templateId || isPasswordMember(notification.openid)) {
     return { sent: false, reason: "not_configured" };
   }
   const titleField = String(process.env.NOTICE_TITLE_FIELD || "thing1");
@@ -587,27 +592,10 @@ async function exportAttendanceExcel(state, openid, unionid, payload) {
   };
 }
 
-exports.main = async (event) => {
-  const context = cloud.getWXContext();
-  const openid = context.OPENID;
-  const unionid = context.UNIONID || "";
+async function dispatchBusiness(event, openid, unionid = "", context = {}) {
   const action = String((event && event.action) || "");
   const payload = (event && event.payload) || {};
   const requestId = String((event && event.requestId) || "");
-
-  if (isAttendanceCleanupTimer(event, context)) {
-    try {
-      return success(await cleanupAttendanceState(event && event.Time, {
-        markTimerInvocation: true,
-      }));
-    } catch (error) {
-      return failure(error);
-    }
-  }
-
-  if (!openid) {
-    return failure(new DomainError("UNAUTHENTICATED", "无法识别微信身份"));
-  }
 
   try {
     if (action === "health") {
@@ -636,7 +624,7 @@ exports.main = async (event) => {
     }
     if (action === "getPetState") {
       const cleanup = await cleanupAttendanceState(null, { returnState: true });
-      return success(getPetState(cleanup.state, openid));
+      return success(getPetState(cleanup.state, openid, payload.supportsPools === true));
     }
     if (action === "getPetTransactions") {
       const state = await ensureStateDocument();
@@ -742,4 +730,71 @@ exports.main = async (event) => {
   } catch (error) {
     return failure(error);
   }
+}
+
+async function getAndroidMember(openid) {
+  const result = await db.collection(COLLECTION).where({ _id: WORKSPACE_ID })
+    .field({ users: true }).limit(1).get();
+  const row = result.data && result.data[0];
+  return row ? findUserByOpenid(ensureState({ users: row.users }), openid) : null;
+}
+
+function createAndroidRuntime({
+  store = createCloudIdentityStore(db),
+  provider = createCloudUploadProvider(cloud),
+  getMember = getAndroidMember,
+  dispatch = (openid, event) => dispatchBusiness(event, openid),
+  now = Date.now,
+} = {}) {
+  const auth = createAndroidAuth({
+    store, getMember, now,
+    registerMember: (openid, nickname) =>
+      mutateState(openid, "", "registerAndroidPasswordMember", { nickname }, "android-register-" + openid),
+  });
+  const uploads = createAndroidUploads({ store, provider, getMember, now });
+  const gateway = createAndroidGateway({
+    auth, uploads, dispatch,
+    publicSession: async () => ({
+      needsProfile: true,
+      snapshot: createPublicSnapshot(await queryState() || createInitialState()),
+    }),
+  });
+  return { auth, handle: gateway.handle };
+}
+
+let androidRuntime;
+function getAndroidRuntime() {
+  if (!androidRuntime) androidRuntime = createAndroidRuntime();
+  return androidRuntime;
+}
+
+exports.createAndroidRuntime = createAndroidRuntime;
+exports.main = async (event) => {
+  const context = cloud.getWXContext() || {};
+  const openid = context.OPENID;
+  const androidEnabled = process.env.ANDROID_HTTP_ENABLED === "1";
+  if (isHttpEvent(event)) {
+    return androidEnabled && !openid ? getAndroidRuntime().handle(event) : disabled();
+  }
+  if (isAttendanceCleanupTimer(event, context)) {
+    try {
+      return success(await cleanupAttendanceState(event && event.Time, { markTimerInvocation: true }));
+    } catch (error) {
+      return failure(error);
+    }
+  }
+  if (!openid) return failure(new DomainError("UNAUTHENTICATED", "无法识别微信身份"));
+  const action = event && event.action;
+  if (action === "registerAndroidPasswordMember") {
+    return failure(new DomainError("FORBIDDEN", "该操作只能由账号注册入口处理"));
+  }
+  if (action === "createAndroidWechatCode") {
+    try {
+      if (!androidEnabled) throw new DomainError("APP_SERVER_DISABLED", "此云环境尚未开启安卓接入");
+      return success(await getAndroidRuntime().auth.createWechatCode(openid));
+    } catch (error) {
+      return failure(error);
+    }
+  }
+  return dispatchBusiness(event, openid, context.UNIONID || "", context);
 };

@@ -23,13 +23,18 @@
     </view>
     <view wx:if="{{tab === 'draw'}}" class="section draw-section">
       <text class="section-title">遇见新的伙伴</text><text class="list-meta">每次独立抽取，重复伙伴获得 1 枚同种碎片，可用于训练。</text>
+      <text class="field-label pool-label">卡池选择</text>
+      <picker class="pool-picker" mode="selector" range="{{pools}}" range-key="name" value="{{poolIndex}}" disabled="{{busy || confirmingDraw}}" bindchange="selectPool">
+        <view class="field pool-picker-control"><view class="list-main"><text class="pool-name">{{selectedPool.name}}</text><text class="pool-description">{{selectedPool.description}}</text></view><text class="pool-switch">切换 ▾</text></view>
+      </picker>
+      <text class="list-meta pool-summary">当前卡池 {{species.length}} 种伙伴 · 以下为每次抽取概率</text>
       <view class="species-grid"><view wx:for="{{species}}" wx:key="id" class="species-card"><pet-sprite pet="{{item}}" size="130" /><text class="species-name">{{item.name}}</text><text class="list-meta">{{item.rarity}} · {{item.probability}}</text></view></view>
-      <view class="currency-tabs"><button class="currency-tab {{drawCurrency === 'points' ? 'currency-selected' : ''}}" data-currency="points" disabled="{{busy}}" bindtap="selectCurrency">{{petState.catalog.draw.costs.points}} 积分</button><button class="currency-tab {{drawCurrency === 'minutes' ? 'currency-selected' : ''}}" data-currency="minutes" disabled="{{busy}}" bindtap="selectCurrency">{{petState.catalog.draw.costs.minutes}} 打卡分钟</button></view>
+      <view class="currency-tabs"><button class="currency-tab {{drawCurrency === 'points' ? 'currency-selected' : ''}}" data-currency="points" disabled="{{busy || confirmingDraw}}" bindtap="selectCurrency">{{petState.catalog.draw.costs.points}} 积分</button><button class="currency-tab {{drawCurrency === 'minutes' ? 'currency-selected' : ''}}" data-currency="minutes" disabled="{{busy || confirmingDraw}}" bindtap="selectCurrency">{{petState.catalog.draw.costs.minutes}} 打卡分钟</button></view>
       <button class="btn btn-primary full-width-control" loading="{{busy}}" disabled="{{busy || confirmingDraw || petState.wallet.available[drawCurrency] < drawCost}}" bindtap="drawPet">{{busy ? '伙伴正在赶来' : '抽取一位伙伴'}}</button>
       <view wx:if="{{drawResult}}" class="draw-result"><pet-sprite pet="{{drawResult}}" action="happy" size="180" /><text class="result-title">{{drawResult.duplicate ? '熟悉的伙伴又来啦' : '新的伙伴加入啦'}}</text><text class="list-title">{{drawResult.name}}</text><text class="list-meta">{{drawResult.duplicate ? '获得 1 枚同种碎片' : drawResult.description}}</text></view>
     </view>
     <view wx:if="{{petState.pets.length && tab !== 'draw'}}" class="section">
-      <view class="section-header"><text class="section-title">我的伙伴</text><text class="divider-text">{{petState.pets.length}} / {{species.length}} 种</text></view>
+      <view class="section-header"><text class="section-title">我的伙伴</text><text class="divider-text">{{petState.pets.length}} / {{petState.catalog.species.length}} 种</text></view>
       <view class="pet-collection"><button wx:for="{{petState.pets}}" wx:key="id" class="collection-item {{selectedPetId === item.id ? 'collection-selected' : ''}}" data-id="{{item.id}}" disabled="{{busy}}" bindtap="selectPet"><pet-sprite pet="{{item}}" size="100" /><text>{{item.name}}</text><text class="list-meta">Lv.{{item.level}}</text></button></view>
       <view wx:if="{{selectedPet}}" class="selected-pet-stage"><pet-sprite pet="{{selectedPet}}" action="{{petAction}}" size="240" /><text class="pet-name">{{selectedPet.name}}<text class="pet-level">Lv.{{selectedPet.level}}</text></text><text class="list-meta">{{selectedPet.rarity}} · 同种碎片 {{selectedPet.fragments}}</text></view>
       <block wx:if="{{tab === 'care' && selectedPet}}">

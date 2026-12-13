@@ -3,10 +3,24 @@ const { requireUser } = require("../../utils/auth");
 const { formatDateTime } = require("../../utils/presenters");
 const CURRENCY_LABELS = { points: "积分", minutes: "分钟", fragments: "碎片" };
 
+function poolView(catalog, selectedId) {
+  const pools = catalog.draw.pools || [];
+  const selectedPool = pools.find(pool => pool.id === selectedId) || pools.find(pool => pool.id === catalog.draw.defaultPoolId);
+  if (!selectedPool) throw new Error("卡池暂不可用，请稍后重试");
+  const totalWeight = selectedPool.entries.reduce((sum, entry) => sum + entry.weight, 0);
+  return { pools, selectedPool, selectedPoolId: selectedPool.id, poolIndex: pools.indexOf(selectedPool),
+    species: selectedPool.entries.map(entry => {
+      const species = catalog.species.find(item => item.id === entry.speciesId);
+      return Object.assign({}, species, { speciesId: entry.speciesId,
+        probability: `${Number((entry.weight / totalWeight * 100).toFixed(2))}%` });
+    }) };
+}
+
 Page({
   data: { petState: null, tab: "care", selectedPetId: "", selectedPet: null, busy: false, confirmingDraw: false,
     loading: true, error: "", drawCurrency: "points", drawCost: 0, drawResult: null, starterSpecies: null,
-    petAction: "idle", species: [], actions: [], history: [], historyTotal: 0, historyLoading: false },
+    petAction: "idle", pools: [], poolIndex: 0, selectedPoolId: "", selectedPool: null,
+    species: [], actions: [], history: [], historyTotal: 0, historyLoading: false },
 
   onLoad(options) { this.unloaded = false; this.setData({ tab: ["draw", "care", "display"].includes(options.tab) ? options.tab : "care" }); },
   async onShow() {
@@ -24,7 +38,7 @@ Page({
     this.viewerRevision = (this.viewerRevision || 0) + 1;
     this.onHide();
     this.setData({ petState: null, selectedPet: null, selectedPetId: "", starterSpecies: null,
-      species: [], actions: [], history: [], historyTotal: 0, historyLoading: false,
+      pools: [], selectedPool: null, species: [], actions: [], history: [], historyTotal: 0, historyLoading: false,
       drawResult: null, petAction: "idle", error: "", loading: Boolean(loading) });
   },
 
@@ -38,15 +52,12 @@ Page({
       if (!isCurrent()) return;
       const selectedPet = petState.pets.find(pet => pet.id === this.data.selectedPetId) ||
         petState.pets.find(pet => pet.id === petState.profile.displayPetId) || petState.pets[0] || null;
-      const totalWeight = petState.catalog.species.reduce((sum, species) => sum + species.weight, 0);
-      this.setData({ petState, selectedPet, selectedPetId: selectedPet ? selectedPet.id : "",
+      this.setData(Object.assign(poolView(petState.catalog, this.data.selectedPoolId), {
+        petState, selectedPet, selectedPetId: selectedPet ? selectedPet.id : "",
         starterSpecies: petState.catalog.species.find(species => species.id === petState.catalog.starterSpeciesId) || null,
         drawCost: petState.catalog.draw.costs[this.data.drawCurrency],
-        species: petState.catalog.species.map(species => Object.assign({}, species, {
-          speciesId: species.id, probability: `${Math.round(species.weight / totalWeight * 100)}%`,
-        })),
         actions: petState.catalog.actions.map(action => Object.assign({}, action, { costText: `${action.cost} ${CURRENCY_LABELS[action.currency]}` })),
-      });
+      }));
     } catch (error) {
       if (!isCurrent()) return;
       this.clearPrivateData(false);
@@ -62,6 +73,11 @@ Page({
     if (this.data.busy || this.data.confirmingDraw || !this.data.petState) return;
     const drawCurrency = event.currentTarget.dataset.currency;
     this.setData({ drawCurrency, drawCost: this.data.petState.catalog.draw.costs[drawCurrency] });
+  },
+  selectPool(event) {
+    if (this.data.busy || this.data.confirmingDraw || !this.data.petState) return;
+    const pool = this.data.pools[Number(event.detail.value)];
+    if (pool) this.setData(Object.assign(poolView(this.data.petState.catalog, pool.id), { drawResult: null }));
   },
   selectPet(event) {
     if (this.data.busy || this.data.confirmingDraw) return;
@@ -102,12 +118,14 @@ Page({
     if (this.data.busy || this.data.confirmingDraw || !this.data.petState) return;
     const viewerRevision = this.viewerRevision || 0;
     const currency = this.data.drawCurrency;
-    const terms = { currency, cost: this.data.drawCost };
+    const poolId = this.data.selectedPoolId;
+    const poolName = this.data.selectedPool.name;
+    const terms = { poolId, currency, cost: this.data.drawCost, catalogVersion: this.data.petState.catalog.version };
     this.setData({ confirmingDraw: true });
     let confirmed;
     try {
       confirmed = await new Promise(resolve => wx.showModal({
-        title: "确认抽取宠物", content: `消耗 ${terms.cost} ${CURRENCY_LABELS[currency]}抽取一次，重复宠物转为同种碎片。历史累计保持不变。`,
+        title: "确认抽取宠物", content: `从「${poolName}」消耗 ${terms.cost} ${CURRENCY_LABELS[currency]}抽取一次，重复宠物转为同种碎片。历史累计保持不变。`,
         confirmText: "开始抽取", success: result => resolve(result.confirm), fail: () => resolve(false),
       }));
     } finally { if (!this.unloaded) this.setData({ confirmingDraw: false }); }
@@ -116,9 +134,9 @@ Page({
       if (!this.unloaded) wx.showToast({ title: "页面已刷新，请重新确认", icon: "none" });
       return;
     }
-    const result = await this.perform(() => store.drawPet(currency, terms));
+    const result = await this.perform(() => store.drawPet(poolId, currency, terms));
     if (result) {
-      const species = this.data.species.find(item => item.id === result.speciesId);
+      const species = this.data.petState.catalog.species.find(item => item.id === result.speciesId);
       this.setData({ drawResult: Object.assign({}, species, result), petAction: "happy" });
     }
   },
@@ -153,7 +171,8 @@ Page({
       if (viewerRevision !== (this.viewerRevision || 0)) return;
       const labels = { draw: "宠物抽奖", feed: "喂食", train: "陪伴训练", fragment: "碎片训练" };
       const entries = result.entries.map(entry => Object.assign({}, entry, {
-        label: labels[entry.purpose] || entry.purpose, timeText: formatDateTime(entry.createdAt),
+        label: entry.purpose === "draw" && entry.poolName ? `${entry.poolName} · 宠物抽奖` : labels[entry.purpose] || entry.purpose,
+        timeText: formatDateTime(entry.createdAt),
         costText: `${entry.amount} ${CURRENCY_LABELS[entry.currency] || entry.currency}`,
       }));
       this.setData({ history: (append ? this.data.history : []).concat(entries), historyTotal: result.total });

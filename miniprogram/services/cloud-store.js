@@ -1206,15 +1206,19 @@ function getTaskMaterialUrl(taskId, userId, fileId) {
   return callCloud("getTaskMaterialUrl", { taskId, userId, fileId });
 }
 
+function createAndroidWechatCode() {
+  return callCloud("createAndroidWechatCode", {});
+}
+
 function getSystemHealth() {
   return callCloud("getSystemHealth", {});
 }
 
-function getPetState() { return callCloud("getPetState", {}); }
+function getPetState() { return callCloud("getPetState", { supportsPools: true }); }
 function getPetTransactions(options) { return callCloud("getPetTransactions", options || {}); }
 function getPetWallet() { return clone(state().petWallet || null); }
 function claimStarterPet() { return mutate("claimStarterPet", {}); }
-function drawPet(currency, terms) { return mutate("drawPet", { currency, terms }); }
+function drawPet(poolId, currency, terms) { return mutate("drawPet", { poolId, currency, terms }); }
 function careForPet(petId, action, terms) { return mutate("careForPet", { petId, action, terms }); }
 function setPetDisplay(petId, enabled) { return mutate("setPetDisplay", { petId, enabled }); }
 
@@ -1231,6 +1235,7 @@ function cleanupOrphanUploads(files) {
 }
 
 module.exports = {
+  createAndroidWechatCode,
   CACHE_KEY,
   init,
   sync,

@@ -146,6 +146,16 @@
     <view class="notice">{{user.authSource === 'wechat_cloud' ? '当前账号已通过微信OpenID唯一绑定，业务数据由微信云开发安全同步。' : '当前账号使用本机验收身份。部署登录云函数并启用云认证后，将改为微信OpenID唯一绑定。'}}</view>
   </view>
 
+  <view wx:if="{{canIssueAndroidCode && user.authSource === 'wechat_cloud'}}" class="section menu-section">
+    <button class="menu-row full-width-control" loading="{{issuingAndroidCode}}" disabled="{{issuingAndroidCode}}" bindtap="createAndroidCode">
+      <view class="menu-main">
+        <text class="menu-title">登录安卓 App</text>
+        <text class="menu-description">生成与当前微信成员对应的一次性授权码</text>
+      </view>
+      <text class="chevron">›</text>
+    </button>
+  </view>
+
   <button class="btn btn-danger full-width-control logout-button" bindtap="logout">退出登录</button>
 </view>
 
@@ -155,13 +165,13 @@
       <view class="avatar profile-avatar">访</view>
       <view class="identity-main">
         <text class="identity-name">访客浏览模式</text>
-        <text class="identity-role">公开赛事、任务概览和积分榜均可查看</text>
+        <text class="identity-role">可查看公开比赛和全局任务说明</text>
       </view>
     </view>
   </view>
   <view class="section guest-profile-card">
-    <text class="section-title">登录后解锁完整功能</text>
-    <text class="guest-profile-description">完成微信身份绑定后即可参与比赛、加入小组、提交材料、位置打卡和管理个人资料。</text>
+    <text class="section-title">登录并加入实验室</text>
+    <text class="guest-profile-description">新成员绑定微信后，需由管理员审核。通过后即可参与比赛、加入小组、提交材料、位置打卡和查看排行榜。</text>
     <button class="btn btn-primary full-width-control" bindtap="goLogin">登录 / 绑定微信身份</button>
   </view>
 </view>

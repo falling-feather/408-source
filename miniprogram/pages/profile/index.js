@@ -24,6 +24,8 @@ Page({
     draftNickname: "",
     showProfileEditor: false,
     savingProfile: false,
+    issuingAndroidCode: false,
+    canIssueAndroidCode: store.isCloudBackend && typeof store.createAndroidWechatCode === "function",
     roleText: "",
     isAdmin: false,
     isGroupLeader: false,
@@ -109,6 +111,28 @@ Page({
       if (this.data.user && this.data.user.id === user.id && !this.data.avatarTempPath) {
         this.setData({ avatarDisplayUrl });
       }
+    }
+  },
+
+  async createAndroidCode() {
+    if (!this.data.canIssueAndroidCode || this.data.issuingAndroidCode) return;
+    this.setData({ issuingAndroidCode: true });
+    try {
+      const result = await store.createAndroidWechatCode();
+      if (!result || !result.code) throw new Error("授权码生成失败");
+      wx.showModal({
+        title: "安卓 App 登录码",
+        content: result.code + "\n\n在安卓 App 的「微信小程序授权」中粘贴。5 分钟内有效，仅可使用一次。",
+        confirmText: "复制",
+        cancelText: "关闭",
+        success: ({ confirm }) => {
+          if (confirm) wx.setClipboardData({ data: result.code });
+        },
+      });
+    } catch (error) {
+      wx.showToast({ title: error.message || "授权码生成失败", icon: "none" });
+    } finally {
+      this.setData({ issuingAndroidCode: false });
     }
   },
 

@@ -63,10 +63,19 @@ function wallet(state, userId, earnings) {
   return { historical: earnings, spent, available, debt };
 }
 
-function getState(state, user, earnings) {
-  return { catalog: clone(catalog), wallet: wallet(state, user.id, earnings),
+function getState(state, user, earnings, supportsPools = true) {
+  const visibleCatalog = clone(catalog);
+  if (!supportsPools) {
+    const starterPool = catalog.draw.pools.find(pool => pool.id === catalog.draw.defaultPoolId);
+    visibleCatalog.species = starterPool.entries.map(entry => Object.assign({},
+      clone(catalog.species.find(species => species.id === entry.speciesId)), { weight: entry.weight }));
+    delete visibleCatalog.draw.pools;
+    delete visibleCatalog.draw.defaultPoolId;
+  }
+  const visibleSpecies = new Set(visibleCatalog.species.map(species => species.id));
+  return { catalog: visibleCatalog, wallet: wallet(state, user.id, earnings),
     profile: clone(getProfile(state, user.id)),
-    pets: state.pets.filter(item => item.userId === user.id).map(item => describePet(item, true)) };
+    pets: state.pets.filter(item => item.userId === user.id && visibleSpecies.has(item.speciesId)).map(item => describePet(item, true)) };
 }
 
 function acquire(state, userId, speciesId) {
@@ -103,11 +112,11 @@ function charge(state, userId, currency, amount, purpose, earnings, petId) {
   return transaction;
 }
 
-function pickSpecies(ticket) {
+function pickSpecies(pool, ticket) {
   let edge = 0;
-  for (const species of catalog.species) {
-    edge += species.weight;
-    if (ticket < edge) return species.id;
+  for (const entry of pool.entries) {
+    edge += entry.weight;
+    if (ticket < edge) return entry.speciesId;
   }
   throw new DomainError("PET_CATALOG_INVALID", "宠物抽奖配置异常");
 }
@@ -127,13 +136,23 @@ function draw(state, user, payload, earnings) {
     throw new DomainError("INVALID_CURRENCY", "请选择积分或打卡分钟");
   }
   requireCurrentTerms(payload, currency, catalog.draw.costs[currency]);
+  const legacy = !Object.prototype.hasOwnProperty.call(payload, "poolId") &&
+    !Object.prototype.hasOwnProperty.call(payload.terms, "poolId") &&
+    !Object.prototype.hasOwnProperty.call(payload.terms, "catalogVersion");
+  const pool = catalog.draw.pools.find(item => item.id === (legacy ? catalog.draw.defaultPoolId : payload.poolId));
+  if (!pool || (!legacy && (payload.terms.poolId !== pool.id || payload.terms.catalogVersion !== catalog.version))) {
+    throw new DomainError("PET_RULES_CHANGED", "卡池已更新，请重新选择并确认后抽取");
+  }
+  const speciesId = pickSpecies(pool, crypto.randomInt(pool.entries.reduce((sum, entry) => sum + entry.weight, 0)));
   const transaction = charge(state, user.id, currency, catalog.draw.costs[currency], "draw", earnings);
-  const speciesId = pickSpecies(crypto.randomInt(catalog.species.reduce((sum, species) => sum + species.weight, 0)));
   const result = acquire(state, user.id, speciesId);
+  transaction.poolId = pool.id;
+  transaction.poolName = pool.name;
+  transaction.catalogVersion = catalog.version;
   transaction.petId = result.petId;
   transaction.speciesId = speciesId;
   transaction.duplicate = result.duplicate;
-  return Object.assign(result, { transactionId: transaction.id });
+  return Object.assign(result, { transactionId: transaction.id, poolId: pool.id });
 }
 
 function requireOwnedPet(state, user, petId) {

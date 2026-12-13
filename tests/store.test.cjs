@@ -18,7 +18,13 @@ global.wx = {
 const store = require("../miniprogram/services/store");
 const { SUPER_ADMIN_NICKNAME, ROLES } = require("../miniprogram/config/auth");
 
-test("管理员、组队、节点审核、积分和任务形成完整本地流程", () => {
+function useCompetitionDay(t) {
+  // 在两场测试比赛的共同赛期内执行，避免日历变化影响参赛权限断言。
+  t.mock.timers.enable({ apis: ["Date"], now: new Date("2026-10-01T12:00:00+08:00") });
+}
+
+test("管理员、组队、节点审核、积分和任务形成完整本地流程", (t) => {
+  useCompetitionDay(t);
   store.resetLocalData();
 
   const admin = store.login(SUPER_ADMIN_NICKNAME);
@@ -179,7 +185,8 @@ test("最高管理员身份会在每次读取时自动恢复且不能被移除",
   assert.equal(store.getUser(admin.id).role, ROLES.SUPER_ADMIN);
 });
 
-test("一般成员可以个人参赛但不能调用管理员发布能力", () => {
+test("一般成员可以个人参赛但不能调用管理员发布能力", (t) => {
+  useCompetitionDay(t);
   store.resetLocalData();
   const member = store.login("个人参赛成员");
   const seededCompetition = store.getCompetition("competition-math-2026");

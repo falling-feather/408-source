@@ -136,6 +136,10 @@
   flex: 1 1 auto;
 }
 
+.menu-row > .chevron {
+  flex: 0 0 auto;
+}
+
 .menu-title {
   font-size: 28rpx;
   color: #17243a;

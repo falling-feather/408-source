@@ -11,6 +11,15 @@
 .pet-tab-active,.currency-selected { color:#fff; background:#4a83f3; }
 .starter-card { display:flex; flex-wrap:wrap; align-items:center; gap:18rpx; }
 .starter-card .btn { flex:0 0 100%; }
+.pool-label { margin-top:24rpx; }
+.pool-picker { display:block; width:100% !important; min-width:100% !important; max-width:100% !important; margin-left:0 !important; margin-right:0 !important; box-sizing:border-box; }
+.pool-picker-control { display:flex; width:100% !important; min-width:100% !important; max-width:100% !important; margin-left:0 !important; margin-right:0 !important; box-sizing:border-box; align-items:center; gap:18rpx; min-height:108rpx; height:auto; padding:20rpx 22rpx; }
+.pool-picker-control .list-main { min-width:0; flex:1 1 auto; }
+.pool-name,.pool-description { display:block; }
+.pool-name { color:#29466a; font-size:28rpx; font-weight:650; }
+.pool-description { margin-top:6rpx; color:#6c819e; font-size:22rpx; line-height:32rpx; }
+.pool-switch { flex:0 0 auto; color:#4a83f3; font-size:24rpx; white-space:nowrap; }
+.pool-summary { display:block; margin-top:14rpx; }
 .species-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:12rpx; margin:22rpx 0 28rpx; }
 .species-card { text-align:center; min-width:0; padding:12rpx 0; border-radius:18rpx; background:#f5f8fd; }
 .species-name { display:block; font-size:25rpx; font-weight:600; }

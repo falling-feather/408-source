@@ -66,7 +66,43 @@ test("宠物页面显示并结算新的抽奖、喂养、训练和碎片数值",
   page.onHide();
 });
 
-test("抽奖确认期间阻止重复弹窗和切换货币，取消后可重新操作", async () => {
+test("卡池选择同步概率、抽奖确认、实际消费和消费记录", async t => {
+  t.mock.method(require("node:crypto"), "randomInt", () => 23);
+  const page = Object.assign({}, definition, { data: structuredClone(definition.data), setData(values) { Object.assign(this.data, values); } });
+  await page.load();
+  assert.equal(page.data.selectedPoolId, "starter");
+  assert.equal(page.data.species.length, 3);
+  page.selectPool({ detail: { value: "1" } });
+  assert.equal(page.data.selectedPoolId, "shenru");
+  assert.equal(page.data.selectedPool.name, "神入池");
+  assert.equal(page.data.species.length, 7);
+  assert.equal(page.data.species.find(species => species.id === "bellybuddy").probability, "1%");
+  assert.equal(page.data.species.find(species => species.id === "yellowbuddy").name, "柠团龙");
+  assert.equal(page.data.species.find(species => species.id === "yellowbuddy").probability, "4%");
+  assert.equal(page.data.species.find(species => species.id === "crystalfae").probability, "19%");
+  assert.equal(page.data.species.some(species => species.id === "cricketbard"), false);
+  const balance = page.data.petState.wallet.available.points;
+  const originalModal = wx.showModal;
+  let content;
+  wx.showModal = options => { content = options.content; options.success({ confirm: true }); };
+  try { await page.drawPet(); } finally { wx.showModal = originalModal; }
+  assert.match(content, /神入池/);
+  assert.equal(page.data.drawResult.speciesId, "bellybuddy");
+  assert.equal(page.data.drawResult.name, "兜肚龙");
+  assert.equal(page.data.drawResult.poolId, "shenru");
+  assert.equal(page.data.selectedPoolId, "shenru");
+  assert.equal(page.data.petState.wallet.available.points, balance - 12);
+  await page.refreshHistory();
+  assert.equal(page.data.history[0].label, "神入池 · 宠物抽奖");
+  page.selectPool({ detail: { value: "2" } });
+  assert.equal(page.data.species.length, 6);
+  assert.equal(page.data.species.find(species => species.id === "cricketbard").probability, "5%");
+  assert.equal(page.data.species.some(species => species.id === "crystalfae"), false);
+  assert.equal(page.data.drawResult, null);
+  page.onHide();
+});
+
+test("抽奖确认期间阻止重复弹窗、切换卡池和货币，取消后可重新操作", async () => {
   const page = Object.assign({}, definition, { data: structuredClone(definition.data), setData(values) { Object.assign(this.data, values); } });
   await page.load();
   const originalModal = wx.showModal;
@@ -78,6 +114,8 @@ test("抽奖确认期间阻止重复弹窗和切换货币，取消后可重新�
     assert.equal(modals.length, 1);
     page.selectCurrency({ currentTarget: { dataset: { currency: "minutes" } } });
     assert.equal(page.data.drawCurrency, "points");
+    page.selectPool({ detail: { value: "1" } });
+    assert.equal(page.data.selectedPoolId, "starter");
   } finally {
     modals.forEach(modal => modal.success({ confirm: false }));
     await Promise.all(pending || []);
@@ -86,6 +124,24 @@ test("抽奖确认期间阻止重复弹窗和切换货币，取消后可重新�
   assert.equal(page.data.confirmingDraw, false);
   page.selectCurrency({ currentTarget: { dataset: { currency: "minutes" } } });
   assert.equal(page.data.drawCurrency, "minutes");
+});
+
+test("确认期间卡池目录更新会拒绝消费并刷新当前卡池", async () => {
+  const catalog = require("../cloudfunctions/labApi/pets-catalog.json");
+  const page = Object.assign({}, definition, { data: structuredClone(definition.data), setData(values) { Object.assign(this.data, values); } });
+  await page.load();
+  page.selectPool({ detail: { value: "1" } });
+  const balance = page.data.petState.wallet.available.points;
+  const version = catalog.version;
+  const originalModal = wx.showModal;
+  wx.showModal = options => { catalog.version += 1; options.success({ confirm: true }); };
+  try {
+    await page.drawPet();
+    assert.equal(page.data.drawResult, null);
+    assert.equal(page.data.petState.wallet.available.points, balance);
+    assert.equal(page.data.petState.catalog.version, version + 1);
+    assert.equal(page.data.selectedPoolId, "shenru");
+  } finally { catalog.version = version; wx.showModal = originalModal; page.onHide(); }
 });
 
 test("初始伙伴按云端目录选择，不依赖形象排列顺序", async () => {

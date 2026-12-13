@@ -6,7 +6,11 @@ const catalog = require("../cloudfunctions/labApi/pets-catalog.json");
 
 function quoted(action, payload) {
   if (Object.hasOwn(payload, "terms")) return payload;
-  if (action === "drawPet") return { ...payload, terms: { currency: payload.currency, cost: catalog.draw.costs[payload.currency] } };
+  if (action === "drawPet") {
+    const poolId = payload.poolId || catalog.draw.defaultPoolId;
+    return { ...payload, poolId, terms: { poolId, currency: payload.currency,
+      cost: catalog.draw.costs[payload.currency], catalogVersion: catalog.version } };
+  }
   const care = action === "careForPet" && catalog.actions.find(item => item.id === payload.action);
   return care ? { ...payload, terms: { currency: care.currency, cost: care.cost, experience: care.experience } } : payload;
 }

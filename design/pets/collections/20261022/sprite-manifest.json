@@ -1,0 +1,252 @@
+{
+  "azuresquirrel": {
+    "frameSize": 64,
+    "frames": 8,
+    "actions": [
+      "idle",
+      "happy",
+      "eat",
+      "sleep",
+      "walk"
+    ],
+    "sourceSize": [
+      1586,
+      992
+    ],
+    "packing": "whole-character-bounds",
+    "horizontalAnchor": 32,
+    "safeMargin": 2,
+    "durations": {
+      "idle": 1120,
+      "happy": 800,
+      "eat": 1120,
+      "sleep": 1600,
+      "walk": 800
+    }
+  },
+  "branchling": {
+    "frameSize": 64,
+    "frames": 8,
+    "actions": [
+      "idle",
+      "happy",
+      "eat",
+      "sleep",
+      "walk"
+    ],
+    "sourceSize": [
+      1586,
+      992
+    ],
+    "packing": "whole-character-bounds",
+    "horizontalAnchor": 32,
+    "safeMargin": 2,
+    "durations": {
+      "idle": 1120,
+      "happy": 800,
+      "eat": 1120,
+      "sleep": 1600,
+      "walk": 800
+    }
+  },
+  "coinchest": {
+    "frameSize": 64,
+    "frames": 8,
+    "actions": [
+      "idle",
+      "happy",
+      "eat",
+      "sleep",
+      "walk"
+    ],
+    "sourceSize": [
+      1586,
+      992
+    ],
+    "packing": "whole-character-bounds",
+    "horizontalAnchor": 32,
+    "safeMargin": 2,
+    "durations": {
+      "idle": 1120,
+      "happy": 800,
+      "eat": 1120,
+      "sleep": 1600,
+      "walk": 800
+    }
+  },
+  "cricketbard": {
+    "frameSize": 64,
+    "frames": 8,
+    "actions": [
+      "idle",
+      "happy",
+      "eat",
+      "sleep",
+      "walk"
+    ],
+    "sourceSize": [
+      1586,
+      992
+    ],
+    "packing": "whole-character-bounds",
+    "horizontalAnchor": 32,
+    "safeMargin": 2,
+    "durations": {
+      "idle": 1120,
+      "happy": 800,
+      "eat": 1120,
+      "sleep": 1600,
+      "walk": 800
+    }
+  },
+  "crimsonwyvern": {
+    "frameSize": 64,
+    "frames": 8,
+    "actions": [
+      "idle",
+      "happy",
+      "eat",
+      "sleep",
+      "walk"
+    ],
+    "sourceSize": [
+      1586,
+      992
+    ],
+    "packing": "whole-character-bounds",
+    "horizontalAnchor": 32,
+    "safeMargin": 2,
+    "durations": {
+      "idle": 1120,
+      "happy": 800,
+      "eat": 1120,
+      "sleep": 1600,
+      "walk": 800
+    }
+  },
+  "crystalfae": {
+    "frameSize": 64,
+    "frames": 8,
+    "actions": [
+      "idle",
+      "happy",
+      "eat",
+      "sleep",
+      "walk"
+    ],
+    "sourceSize": [
+      1586,
+      992
+    ],
+    "packing": "whole-character-bounds",
+    "horizontalAnchor": 32,
+    "safeMargin": 2,
+    "durations": {
+      "idle": 1120,
+      "happy": 800,
+      "eat": 1120,
+      "sleep": 1600,
+      "walk": 800
+    }
+  },
+  "leafmonkey": {
+    "frameSize": 64,
+    "frames": 8,
+    "actions": [
+      "idle",
+      "happy",
+      "eat",
+      "sleep",
+      "walk"
+    ],
+    "sourceSize": [
+      1586,
+      992
+    ],
+    "packing": "whole-character-bounds",
+    "horizontalAnchor": 32,
+    "safeMargin": 2,
+    "durations": {
+      "idle": 1120,
+      "happy": 800,
+      "eat": 1120,
+      "sleep": 1600,
+      "walk": 800
+    }
+  },
+  "pearldragon": {
+    "frameSize": 64,
+    "frames": 8,
+    "actions": [
+      "idle",
+      "happy",
+      "eat",
+      "sleep",
+      "walk"
+    ],
+    "sourceSize": [
+      1586,
+      992
+    ],
+    "packing": "whole-character-bounds",
+    "horizontalAnchor": 32,
+    "safeMargin": 2,
+    "durations": {
+      "idle": 1120,
+      "happy": 800,
+      "eat": 1120,
+      "sleep": 1600,
+      "walk": 800
+    }
+  },
+  "plumskunk": {
+    "frameSize": 64,
+    "frames": 8,
+    "actions": [
+      "idle",
+      "happy",
+      "eat",
+      "sleep",
+      "walk"
+    ],
+    "sourceSize": [
+      1586,
+      992
+    ],
+    "packing": "whole-character-bounds",
+    "horizontalAnchor": 32,
+    "safeMargin": 2,
+    "durations": {
+      "idle": 1120,
+      "happy": 800,
+      "eat": 1120,
+      "sleep": 1600,
+      "walk": 800
+    }
+  },
+  "whitecrane": {
+    "frameSize": 64,
+    "frames": 8,
+    "actions": [
+      "idle",
+      "happy",
+      "eat",
+      "sleep",
+      "walk"
+    ],
+    "sourceSize": [
+      1586,
+      992
+    ],
+    "packing": "whole-character-bounds",
+    "horizontalAnchor": 32,
+    "safeMargin": 2,
+    "durations": {
+      "idle": 1120,
+      "happy": 800,
+      "eat": 1120,
+      "sleep": 1600,
+      "walk": 800
+    }
+  }
+}

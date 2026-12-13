@@ -24,3 +24,6 @@ database_backup*.json
 # Python verification caches.
 __pycache__/
 *.pyc
+
+# Local Android design and development workspace.
+/安卓开发/

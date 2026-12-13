@@ -1,0 +1,70 @@
+{
+  "mode": "builtin-imagegen",
+  "transparentBackground": true,
+  "status": "candidate-assets",
+  "framingRepairPrompt": "This input is an already-designed animation sheet with exactly 40 separate complete character poses in eight columns and five rows. Repair ONLY the sheet spacing. Preserve all forty character identities, poses, colours, details, eight-phase action order, and the row order idle/happy/eat/sleep/walk. Uniformly make every character approximately 20 percent smaller INSIDE its own cell, keeping the same scale across all forty figures, and place each at the centre of its original cell on a consistent row baseline. Maintain the original eight-by-five grid on a landscape 8:5 canvas. Every character's full head, appendages and tail must fit safely INSIDE the equal cell with clear transparent space separating both neighbouring bounding rectangles. Especially separate the extended angular arms in the second happy row. No character bounding rectangle may overlap the next character's bounding rectangle, even at different heights. Do not redesign, change poses, change anatomy, add or remove limbs, crop tips, change colours, add text, add borders or add other objects. Genuine RGBA transparency outside the characters; all body plates remain opaque. Return the same forty poses, only neatly and safely spaced for whole-character frame extraction.",
+  "masterPrompt": "Create a production low-resolution PIXEL PET ANIMATION SHEET based on the supplied character reference. Input image 1 defines the character identity; ignore all surrounding white, black, pink or transparent-looking background panels. Faithfully preserve its defining anatomy, colours, markings and silhouette, simplifying tiny details into readable pixel clusters for a 64 x 64 runtime pet. Slightly compact collectible-pet proportions are appropriate, but do not turn it into an unrelated generic animal. Output exactly EIGHT COLUMNS by FIVE ROWS, 40 complete separate full-body sprites. Landscape canvas ideally 1536 x 960, aspect 8:5. No hero image, inset, labels, text, numbering, border or comparison panel. Rows in order: idle, happy, eat, sleep, walk. Each row is EIGHT successive phases of ONE closed looping action, not eight alternative designs. Frame 8 must naturally lead back to frame 1. Same camera, body proportions, palette, outline weight and character scale across all 40 poses. Each sprite fits fully inside its own equal cell, centred, with ample transparent margins on all four sides. No crossing cell boundaries or touching neighbours. Keep antennae, branch tips, wings, tails, gems and feet complete. Make thin structural connections and small limbs at least 2 logical pixels thick so they survive reduction to 64 x 64. Each pose should be one connected opaque character silhouette; decorative parts and food stay attached to body, hands or mouth. No detached particles, musical notes, leaves, coins, hearts, stars, speed marks, lightning, Z letters, floor shadows, backgrounds, grids or extra creatures. Crisp deliberate square pixel clusters, bold stepped dark outlines, limited palette, 2 or 3 flat shade levels, nearest-neighbour pixel appearance; no gradients, blur, photographic rendering, soft antialiasing, painted textures or simulated pixel filters. Idle: gentle breathing and a small blink or characteristic subtle motion. Happy: a cheerful bounce, arm or wing movement and return, preserving anatomy. Eat: a small appropriate plain food bite held against hand, paw, beak or mouth, chewing and returning naturally, no floating crumbs. Sleep: resting or curling with eyes closed and gentle breathing, no bed or blanket. Walk: an eight-phase movement cycle IN PLACE, alternating existing limbs naturally, no travel across the canvas; hovering characters use an in-place glide with body and appendage motion, never invented legs. Use actual RGBA transparency outside the sprites; white/cream body regions, dark body plates and black feathers must stay opaque. No painted checkerboard or matte colour. Carefully count 8 complete separate figures per row, exactly 40 total.",
+  "subjects": [
+    {
+      "id": "branchling",
+      "label": "树枝伙伴",
+      "reference": "branchling-reference.jpg",
+      "identityPrompt": "Preserve the brown upright tree-like character: rounded long trunk body, forked Y-shaped branch on top of its head, two thin branch arms each ending in three round green leaf spheres, small black oval eyes, simple friendly pink curved smile, five yellow oval trunk markings and two short root-like feet. Keep all six green spheres attached to their branches. Idle gently sways branches, happy lifts them, eating uses a branch hand to hold a little food against the mouth, sleeping reclines or bends the trunk with branches tucked safely, walking alternates the two root feet. No flowerpot, extra leaf canopy, human hands or detached falling leaves."
+    },
+    {
+      "id": "cricketbard",
+      "label": "长须乐虫",
+      "reference": "cricketbard-reference.jpg",
+      "identityPrompt": "Preserve the red-orange musical cricket-like figure: tall pointed head, two extremely long curved red antennae with rounded joint tips, black oval eyes, round brown nose, two large curled black moustache lobes, pale yellow vertical throat stripe, red pear-shaped body with dark oval markings, black wing-like side panels, cream lower belly and two tiny red feet. Antennae and moustache remain connected and fully visible in every cell. Happy uses a small arm/antenna flourish without detached notes; eating uses its existing red appendages; sleeping folds antennae around the same body; walking makes tiny alternating steps. Keep the moustache shape and long red curves, no violin, human beard or added accessories."
+    },
+    {
+      "id": "azuresquirrel",
+      "label": "蓝尾松鼠",
+      "reference": "azuresquirrel-reference.jpg",
+      "identityPrompt": "Preserve the tiny white and pale-blue squirrel with two pointed ears, a small blue forehead tuft, huge dark eyes, two yellow cheek circles, tiny white paws and the enormous upright curled white tail edged with bold cyan-blue pointed tufts. The tail attaches visibly to the back and must fit fully in each cell, always using the same proportion and blue pattern. Idle gently swishes the tail, happy lifts the front paws, eating holds a small nut against the mouth, sleeping curls beneath its own tail, walking alternates tiny feet with a gentle tail counter-motion. No detached electric effects, extra tails or changing cheek markings."
+    },
+    {
+      "id": "plumskunk",
+      "label": "紫绒臭鼬",
+      "reference": "plumskunk-reference.jpg",
+      "identityPrompt": "Preserve the low four-legged dark-purple skunk-like animal with thick plum fur, cream dorsal stripe continuing over its huge tail arched above its back and head, cream muzzle/cheek tufts, narrow orange eyes, pale lower legs and small dark claws. Keep the broad arched tail, cream stripe and forward-pointing cream hair silhouette recognizable. It remains a QUADRUPED. Idle breathes with tail motion, happy gives a little four-legged bounce, eating lowers its muzzle toward a small bite touching a forepaw, sleeping curls under its own tail, walking alternates all four paws naturally in place. No bipedal human legs, detached smell clouds or extra props."
+    },
+    {
+      "id": "pearldragon",
+      "label": "珠甲龙",
+      "reference": "pearldragon-reference.jpg",
+      "identityPrompt": "Preserve the reference's pale gray-white armoured dragon with lavender/purple panel lines, angular long head crest and jaw, two large round pink pearl-like shoulder gems in segmented shoulder armour, swept-back layered wing panels, short dark clawed forearms, strong hind legs with broad pointed armoured feet and a thick curved tail with purple stripe. Slightly compact the body for 64-pixel readability while retaining shoulder pearls, wing plates, head profile and tail. All pearl gems remain mounted, not floating. Idle breathes, happy lifts existing clawed arms, eating holds a small bite in a claw, sleeping crouches with folded legs/tail and closed eyes, walking alternates the two hind legs with tail counter-motion. No sparkle particles, weapons, human clothing or changing armour colours."
+    },
+    {
+      "id": "leafmonkey",
+      "label": "叶冠猿",
+      "reference": "leafmonkey-reference.jpg",
+      "identityPrompt": "Preserve the green monkey-like character with a very tall upright leaf-shaped green hair crest, three small yellow forehead seeds, broad round green ears, yellow face and hands/feet, white pointed fluffy neck collar, yellow chest, green limbs with leafy wrists/ankles and a long curved green tail ending in leafy lobes. Keep the crest and leafy tail attached, and keep its confident friendly face. Idle gently shifts with a small tail movement, happy raises arms, eating holds a small fruit piece touching the mouth, sleeping folds/curls with the crest still identifiable, walking alternates the existing legs and arms. No detached leaves, new clothing, extra hair colours or exaggerated hand gestures."
+    },
+    {
+      "id": "crystalfae",
+      "label": "晶冠精灵",
+      "reference": "crystalfae-reference.png",
+      "identityPrompt": "Preserve the small dark-gray crystal fairy with orange-red eyes, gray pointed ears, a huge pale-pink faceted circular forehead diamond surrounded by pointed pink/white crown crystals, gold collar shapes, white fluffy upper skirt, a pink diamond chest pendant and tapered irregular gray/pink rocky lower body. Keep all crown spikes connected through the crown base, arms connected to the torso, and white fluff connected to the rocky base. This figure FLOATS and has NO invented human feet. Idle gently hovers, happy raises the existing gray hands, eating holds a small bite near the mouth, sleeping rests tilted with closed eyes, walk is an in-place floating/gliding cycle. Preserve the bright crystal crown and dark face; no detached orbiting jewels, glitter, pink rectangular backdrop or changing dress structure."
+    },
+    {
+      "id": "crimsonwyvern",
+      "label": "赤棱龙",
+      "reference": "crimsonwyvern-reference.png",
+      "framingRepairApplied": true,
+      "identityPrompt": "Preserve the unusual angular red-and-dark-navy fantasy creature in the reference: long pointed red/navy head with pale eyes, sharp crown-like forward points, a narrow articulated curved spine with repeating red-edged navy plates, a bright pink-red geometric chest core, swept-back segmented blade-like appendages and a very long pointed segmented tail. Compact and curl the silhouette to fit a 64-pixel pet while keeping the pointed head, chest core, long tail and angular plate structure recognizable. Use larger readable geometric plates and thick visible red connecting joints; all segments stay connected into one silhouette. Idle hovers with subtle plate/tail movement; happy lifts existing angular appendages; eat brings a tiny bite to the jaw; sleep coils with the head resting and eyes closed; walk is an in-place forward-glide cycle with tail wave, no new human legs. Dark navy plates remain opaque. No detached energy rays, effects, projectiles, additional heads or exterior red matte."
+    },
+    {
+      "id": "whitecrane",
+      "label": "白羽长嘴鸟",
+      "reference": "whitecrane-reference.png",
+      "identityPrompt": "Preserve the tall white long-necked bird with a long coral-red beak, small swept white head crest, dark narrow eye, white neck/breast, broad white wings with dark gray/black flight-feather tips, a long white bib-like front plumage shape and two slender red legs. Keep the beak and legs visible and at least two logical pixels thick, with the long neck, black wing tips and red accents identifiable. Body can be slightly compact for the pet frame but not become a generic duck. Idle stands with a gentle neck movement, happy briefly opens the same wings, eating touches a small food bite to its beak, sleeping tucks the head toward the wing with eyes closed, walking alternates the existing red legs in place. No carried bundle, rocks, new accessories or clipped beak/wing tips. White feathers remain opaque."
+    },
+    {
+      "id": "coinchest",
+      "label": "金币宝箱",
+      "reference": "coinchest-reference.png",
+      "identityPrompt": "Preserve the open red/brown treasure chest with thick rounded gold borders, a large silver-gray oval coin badge on the raised lid, a dark chest interior filled with gold coins, and the tiny gray-violet round creature inside with two big yellow-ring eyes and thin small gray arms. Keep the chest and the creature as one pet identity; the badge remains attached to the lid and all coins stay touching the pile, creature or chest rim. Idle rocks the lid slightly while the little creature blinks; happy opens the lid a little farther and waves existing gray hands; eating is the little creature taking a tiny plain food bite inside the open chest; sleeping has closed eyes and a partly lowered lid; walk is a tiny in-place scoot/bounce of the chest driven by the existing small dark feet/base, not added human legs. Preserve the gold/red chest construction and gray face; no floating coins, detached loot particles, extra creatures or exterior black backdrop."
+    }
+  ]
+}

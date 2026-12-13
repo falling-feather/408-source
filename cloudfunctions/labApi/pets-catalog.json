@@ -1,12 +1,40 @@
 {
-  "version": 1,
+  "version": 2,
   "features": { "draw": true, "care": true, "display": true, "social": false, "skins": false, "outfits": false },
   "currencies": [
     { "id": "points", "label": "积分" },
     { "id": "minutes", "label": "打卡分钟" }
   ],
   "starterSpeciesId": "cloudcat",
-  "draw": { "costs": { "points": 12, "minutes": 240 }, "duplicateFragments": 1 },
+  "draw": {
+    "costs": { "points": 12, "minutes": 240 },
+    "duplicateFragments": 1,
+    "defaultPoolId": "starter",
+    "pools": [
+      { "id": "starter", "name": "新手池", "description": "从熟悉的三位小伙伴开始。", "entries": [
+        { "speciesId": "cloudcat", "weight": 50 },
+        { "speciesId": "emberfox", "weight": 35 },
+        { "speciesId": "leafowl", "weight": 15 }
+      ] },
+      { "id": "shenru", "name": "神入池", "description": "圆滚滚的龙与奇妙伙伴，等你来相遇。", "entries": [
+        { "speciesId": "tealbuddy", "weight": 19 },
+        { "speciesId": "yellowbuddy", "weight": 4 },
+        { "speciesId": "bellybuddy", "weight": 1 },
+        { "speciesId": "branchling", "weight": 19 },
+        { "speciesId": "crystalfae", "weight": 19 },
+        { "speciesId": "azuresquirrel", "weight": 19 },
+        { "speciesId": "plumskunk", "weight": 19 }
+      ] },
+      { "id": "spirits", "name": "精灵池", "description": "寻找长须乐虫与各具本领的精灵。", "entries": [
+        { "speciesId": "pearldragon", "weight": 19 },
+        { "speciesId": "leafmonkey", "weight": 19 },
+        { "speciesId": "cricketbard", "weight": 5 },
+        { "speciesId": "crimsonwyvern", "weight": 19 },
+        { "speciesId": "whitecrane", "weight": 19 },
+        { "speciesId": "coinchest", "weight": 19 }
+      ] }
+    ]
+  },
   "levels": [0, 30, 90, 180, 300, 450, 630, 840, 1080, 1350],
   "actions": [
     { "id": "feed", "label": "喂食", "currency": "points", "cost": 3, "experience": 15, "animation": "eat" },
@@ -14,9 +42,22 @@
     { "id": "fragment", "label": "碎片训练", "currency": "fragments", "cost": 1, "experience": 20, "animation": "happy" }
   ],
   "species": [
-    { "id": "cloudcat", "name": "云朵猫", "rarity": "伙伴", "weight": 50, "description": "额头藏着一颗星，喜欢安静陪你做研究。", "sprite": { "basePath": "/images/pets/cloudcat", "frames": 8 } },
-    { "id": "emberfox", "name": "暖暖狐", "rarity": "精良", "weight": 35, "description": "围着绿色小围巾，认真陪伴每一次进步。", "sprite": { "basePath": "/images/pets/emberfox", "frames": 8 } },
-    { "id": "leafowl", "name": "叶叶鸮", "rarity": "稀有", "weight": 15, "description": "耳边长着小叶子，是实验室的智慧伙伴。", "sprite": { "basePath": "/images/pets/leafowl", "frames": 8 } }
+    { "id": "cloudcat", "name": "云朵猫", "rarity": "伙伴", "description": "额头藏着一颗星，喜欢安静陪你做研究。", "sprite": { "basePath": "/images/pets/cloudcat", "frames": 8 } },
+    { "id": "emberfox", "name": "暖暖狐", "rarity": "精良", "description": "围着绿色小围巾，认真陪伴每一次进步。", "sprite": { "basePath": "/images/pets/emberfox", "frames": 8 } },
+    { "id": "leafowl", "name": "叶叶鸮", "rarity": "稀有", "description": "耳边长着小叶子，是实验室的智慧伙伴。", "sprite": { "basePath": "/images/pets/leafowl", "frames": 8 } },
+    { "id": "tealbuddy", "name": "青眠兽", "rarity": "伙伴", "description": "青蓝小耳朵、奶白大肚皮，打个盹再陪你出发。", "sprite": { "basePath": "/images/pets/tealbuddy", "frames": 8 } },
+    { "id": "yellowbuddy", "name": "柠团龙", "rarity": "稀有", "description": "柠黄色的小圆团，用大眼睛认真观察你的每一次进步。", "sprite": { "basePath": "/images/pets/yellowbuddy", "frames": 8 } },
+    { "id": "bellybuddy", "name": "兜肚龙", "rarity": "珍稀", "description": "双手兜住软乎乎的大肚子，把好心情也一起抱紧。", "sprite": { "basePath": "/images/pets/bellybuddy", "frames": 8 } },
+    { "id": "branchling", "name": "树枝伙伴", "rarity": "伙伴", "description": "举起六颗绿叶球，跟着你的节奏轻轻摇摆。", "sprite": { "basePath": "/images/pets/branchling", "frames": 8 } },
+    { "id": "cricketbard", "name": "长须乐虫", "rarity": "稀有", "description": "卷起小胡须，用轻快的步子为每份努力伴奏。", "sprite": { "basePath": "/images/pets/cricketbard", "frames": 8 } },
+    { "id": "azuresquirrel", "name": "蓝尾松鼠", "rarity": "伙伴", "description": "把蓬松蓝尾巴卷成小被子，陪你认真也陪你休息。", "sprite": { "basePath": "/images/pets/azuresquirrel", "frames": 8 } },
+    { "id": "plumskunk", "name": "紫绒臭鼬", "rarity": "伙伴", "description": "奶白条纹藏在紫绒大尾巴里，慢慢走也能走得很远。", "sprite": { "basePath": "/images/pets/plumskunk", "frames": 8 } },
+    { "id": "pearldragon", "name": "珠甲龙", "rarity": "伙伴", "description": "肩上的粉色珠光，照亮下一步探索的方向。", "sprite": { "basePath": "/images/pets/pearldragon", "frames": 8 } },
+    { "id": "leafmonkey", "name": "叶冠猿", "rarity": "伙伴", "description": "顶着高高的绿叶冠，把每一天都过得生机勃勃。", "sprite": { "basePath": "/images/pets/leafmonkey", "frames": 8 } },
+    { "id": "crystalfae", "name": "晶冠精灵", "rarity": "伙伴", "description": "戴着粉色晶冠轻轻漂浮，守护你心里的小小灵感。", "sprite": { "basePath": "/images/pets/crystalfae", "frames": 8 } },
+    { "id": "crimsonwyvern", "name": "赤棱龙", "rarity": "伙伴", "description": "赤红棱片环绕着明亮胸核，带着勇气向前飞。", "sprite": { "basePath": "/images/pets/crimsonwyvern", "frames": 8 } },
+    { "id": "whitecrane", "name": "白羽长嘴鸟", "rarity": "伙伴", "description": "红喙轻点，白羽舒展，用从容步伐陪伴每一天。", "sprite": { "basePath": "/images/pets/whitecrane", "frames": 8 } },
+    { "id": "coinchest", "name": "金币宝箱", "rarity": "伙伴", "description": "箱子里藏着亮闪闪的金币，也藏着期待见你的小家伙。", "sprite": { "basePath": "/images/pets/coinchest", "frames": 8 } }
   ],
   "appearances": { "skins": [], "outfits": [] }
 }

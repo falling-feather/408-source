@@ -1,4 +1,29 @@
 {
+  "bellybuddy": {
+    "frameSize": 64,
+    "frames": 8,
+    "actions": [
+      "idle",
+      "happy",
+      "eat",
+      "sleep",
+      "walk"
+    ],
+    "sourceSize": [
+      1585,
+      992
+    ],
+    "packing": "whole-character-bounds",
+    "horizontalAnchor": 32,
+    "safeMargin": 2,
+    "durations": {
+      "idle": 1120,
+      "happy": 800,
+      "eat": 1120,
+      "sleep": 1600,
+      "walk": 800
+    }
+  },
   "cloudcat": {
     "frameSize": 64,
     "frames": 8,
@@ -15,7 +40,14 @@
     ],
     "packing": "whole-character-bounds",
     "horizontalAnchor": 32,
-    "safeMargin": 2
+    "safeMargin": 2,
+    "durations": {
+      "idle": 1120,
+      "happy": 800,
+      "eat": 1120,
+      "sleep": 1600,
+      "walk": 800
+    }
   },
   "emberfox": {
     "frameSize": 64,
@@ -33,7 +65,14 @@
     ],
     "packing": "whole-character-bounds",
     "horizontalAnchor": 32,
-    "safeMargin": 2
+    "safeMargin": 2,
+    "durations": {
+      "idle": 1120,
+      "happy": 800,
+      "eat": 1120,
+      "sleep": 1600,
+      "walk": 800
+    }
   },
   "leafowl": {
     "frameSize": 64,
@@ -51,6 +90,63 @@
     ],
     "packing": "whole-character-bounds",
     "horizontalAnchor": 32,
-    "safeMargin": 2
+    "safeMargin": 2,
+    "durations": {
+      "idle": 1120,
+      "happy": 800,
+      "eat": 1120,
+      "sleep": 1600,
+      "walk": 800
+    }
+  },
+  "tealbuddy": {
+    "frameSize": 64,
+    "frames": 8,
+    "actions": [
+      "idle",
+      "happy",
+      "eat",
+      "sleep",
+      "walk"
+    ],
+    "sourceSize": [
+      1586,
+      992
+    ],
+    "packing": "whole-character-bounds",
+    "horizontalAnchor": 32,
+    "safeMargin": 2,
+    "durations": {
+      "idle": 1120,
+      "happy": 800,
+      "eat": 1120,
+      "sleep": 1600,
+      "walk": 800
+    }
+  },
+  "yellowbuddy": {
+    "frameSize": 64,
+    "frames": 8,
+    "actions": [
+      "idle",
+      "happy",
+      "eat",
+      "sleep",
+      "walk"
+    ],
+    "sourceSize": [
+      1585,
+      992
+    ],
+    "packing": "whole-character-bounds",
+    "horizontalAnchor": 32,
+    "safeMargin": 2,
+    "durations": {
+      "idle": 1120,
+      "happy": 800,
+      "eat": 1120,
+      "sleep": 1600,
+      "walk": 800
+    }
   }
 }
